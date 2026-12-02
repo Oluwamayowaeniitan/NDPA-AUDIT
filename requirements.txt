@@ -5,3 +5,4 @@ qrcode>=8.0,<9
 python-docx>=1.2,<2
 reportlab>=4.4,<5
 Pillow>=11,<13
+PyMuPDF>=1.24,<2
