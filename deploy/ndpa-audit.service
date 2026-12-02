@@ -1,0 +1,32 @@
+# Project author: Oluwamayowa
+# Single systemd unit for web + reminder worker. No separate timer units needed.
+[Unit]
+Description=NDPA Audit Management Portal (Web + Background Jobs)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ndpaaudit
+Group=ndpaaudit
+WorkingDirectory=/opt/ndpa-audit
+EnvironmentFile=/etc/ndpa-audit.env
+ExecStart=/opt/ndpa-audit/.venv/bin/python -m ndpa_app.runner
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=25
+KillMode=control-group
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/ndpa-audit
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

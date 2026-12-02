@@ -42,7 +42,7 @@ PAID_VERIFY_SECONDS = 72 * 3600
 YEAR_SECONDS = 365 * 86400
 LICENSE_RE = re.compile(r'^NDPA-[A-F0-9]{8}(?:-[A-F0-9]{8}){4}$')
 ALLOWED_WITHOUT_ENTITLEMENT = {'licensing_page', 'licensing_start_trial',
-    'licensing_challenge','licensing_activate','licensing_check','licensing_support'}
+    'licensing_set_email','licensing_challenge','licensing_activate','licensing_check','licensing_support'}
 
 
 def _base_dir():
@@ -507,6 +507,47 @@ def register_licensing(app):
     def licensing_page():
         return render_template('license_settings.html', **_page_data())
 
+    @app.post('/admin/license/email')
+    @admin_required
+    def licensing_set_email():
+        """Save the primary admin's licensing email after first login.
+
+        Registration is allowed without initial email, but activation requires
+        one. The owner email becomes immutable once a signed entitlement exists.
+        Admin username/password and paid installation records are unchanged.
+        """
+        if not _is_supervisor():
+            abort(403)
+        csrf_check()
+        state = _read_state()
+        if state.get('entitlement') or state.get('email'):
+            flash('This installation has an existing licensing identity; its registered email cannot be changed here.', 'error')
+            return redirect(url_for('licensing_page'))
+        email = request.form.get('email', '').strip().lower()
+        if len(email) > 254 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email):
+            flash('Enter a valid administrator email address.', 'error')
+            return redirect(url_for('licensing_page'))
+        db = get_db()
+        primary = db.execute("SELECT id FROM admins WHERE username='admin' COLLATE NOCASE LIMIT 1").fetchone()
+        if not primary or session.get('admin_id') != primary['id']:
+            abort(403)
+        # Keep the existing staff-access record and its permissions intact.
+        # create-admin guarantees this record on new installations.
+        updated = db.execute('UPDATE staff_access SET email=?, updated_at=? WHERE admin_id=?',
+                             (email,datetime.now(timezone.utc).isoformat(timespec='seconds'),primary['id']))
+        if updated.rowcount != 1:
+            db.rollback()
+            flash('The administrator profile is incomplete. Contact your system administrator.', 'error')
+            return redirect(url_for('licensing_page'))
+        db.commit()
+        try:
+            _begin_trial(email)
+            flash('Administrator email saved and seven-day trial registered.', 'success')
+        except (ValueError, RuntimeError, ConnectionError) as exc:
+            # Keep the submitted email so registration can be retried later.
+            flash('Email saved. Trial registration is pending: ' + str(exc), 'error')
+        return redirect(url_for('licensing_page'))
+
     @app.post('/admin/license/trial')
     @admin_required
     def licensing_start_trial():
@@ -533,8 +574,9 @@ def register_licensing(app):
             abort(403)
         csrf_check()
         state = _read_state()
-        if not state.get('email'):
-            message = 'Automatic trial registration is unavailable. Check licensing server connectivity.'
+        account_email = state.get('email') or _staff_email()
+        if not account_email:
+            message = 'Set the administrator licensing email in Settings before requesting a license code.'
             if wants_json:
                 return jsonify(ok=False, error=message), 400
             flash(message, 'error')
@@ -545,12 +587,13 @@ def register_licensing(app):
                     raise ValueError('Invalid license key format')
                 _api(
                     'license/challenge',
-                    _signed_action('license/challenge', email=state['email'], license_key=raw)
+                    _signed_action('license/challenge', email=account_email, license_key=raw)
                 )
                 # Store the key briefly in the signed Flask browser session only.
                 from cryptography.fernet import Fernet
                 cipher = Fernet(current_app.config['ENCRYPTION_KEY'].encode()).encrypt(raw.encode())
                 session['licensing_pending_key'] = cipher.decode()
+                session['licensing_pending_email'] = account_email
                 session['licensing_pending_until'] = int(time.time()) + 600
                 message = 'A six-digit verification code has been sent to the registered license administrator email.'
                 if wants_json:
@@ -591,14 +634,20 @@ def register_licensing(app):
                 from cryptography.fernet import Fernet
                 raw = Fernet(current_app.config['ENCRYPTION_KEY'].encode()).decrypt(pending.encode(), ttl=600).decode()
                 state = _read_state()
+                account_email = session.get('licensing_pending_email') or state.get('email')
+                if not account_email:
+                    raise ValueError('Licensing administrator email is missing. Request a new code.')
+                if state.get('email') and account_email != state['email']:
+                    raise ValueError('The registered licensing email changed. Request a new code.')
                 result = _api(
                     'license/activate',
-                    _signed_action('license/activate', email=state['email'], license_key=raw, otp=request.form.get('otp', ''))
+                    _signed_action('license/activate', email=account_email, license_key=raw, otp=request.form.get('otp', ''))
                 )
-                token = _commit_entitlement(result['entitlement'], email=state['email'])
+                token = _commit_entitlement(result['entitlement'], email=account_email)
                 if token.get('kind') != 'license':
                     raise ValueError('Paid license activation was not confirmed')
                 session.pop('licensing_pending_key', None)
+                session.pop('licensing_pending_email', None)
                 session.pop('licensing_pending_until', None)
                 message = 'Your licensed subscription has been activated successfully.'
                 if wants_json:

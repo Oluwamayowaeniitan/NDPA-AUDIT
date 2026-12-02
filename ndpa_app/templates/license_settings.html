@@ -64,8 +64,18 @@
   {% if not state.email %}
   <section class="panel panel-pad">
     <h2>Automatic seven-day trial</h2>
-    <p class="muted">The trial starts automatically when the licensing integration is installed and NDPA restarts. The email already saved in the built-in admin account is used; the login username remains unchanged. Trial capacity: 1 user and 5 client workspaces.</p>
-    <p><strong>Existing admin email:</strong> {{ account_email or 'Missing from User Settings' }}</p>
+    <p class="muted">The seven-day trial is registered when a licensing email has been provided for the administrator. The login username remains unchanged. Trial capacity: 1 user and 5 client workspaces.</p>
+    <p><strong>Existing admin email:</strong> {{ account_email or 'Not yet provided' }}</p>
+    {% if not account_email %}
+    <form method="post" action="{{ url_for('licensing_set_email') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Administrator email for licensing
+        <input type="email" name="email" maxlength="254" autocomplete="email" required placeholder="admin@example.com">
+      </label>
+      <p class="muted">The administrator account does not require an email at creation. Save an email here when you are ready to register a trial or activate a licence.</p>
+      <button class="button button-primary" type="submit">Save email and register trial</button>
+    </form>
+    {% endif %}
     <p class="muted">If the licensing server was temporarily unreachable at installation, retry the same registration below. Retrying never resets the original trial start date.</p>
     <form method="post" action="{{ url_for('licensing_start_trial') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -74,10 +84,10 @@
   </section>
   {% endif %}
 
-  {% if state.email %}
+  {% if state.email or account_email %}
   <section class="panel panel-pad">
     <h2>Activate a license</h2>
-    <p class="muted">Enter the license key issued for <strong>{{ state.email }}</strong>. A one-time verification code will be sent to this registered email address.</p>
+    <p class="muted">Enter the license key issued for <strong>{{ state.email or account_email }}</strong>. A one-time verification code will be sent to this address.</p>
 
     <form method="post" action="{{ url_for('licensing_challenge') }}" data-license-challenge-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
