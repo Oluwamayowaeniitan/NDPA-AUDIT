@@ -59,7 +59,7 @@ source /etc/ndpa-audit.env
 set +a
 cd "$ROOT"
 runuser -u ndpaaudit -- "$ROOT/.venv/bin/python" manage.py init-db
-printf '\nCreate the first administrator (email can be added later in Settings):\n'
+printf '\nCreate the first administrator (email is requested after the first login):\n'
 runuser -u ndpaaudit -- "$ROOT/.venv/bin/python" manage.py create-admin --username admin
 install -m 0644 "$ROOT/deploy/ndpa-audit.service" /etc/systemd/system/ndpa-audit.service
 systemctl daemon-reload

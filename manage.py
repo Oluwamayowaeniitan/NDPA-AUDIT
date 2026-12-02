@@ -30,7 +30,7 @@ with app.app_context():
         db=get_db()
         # A first administrator must have a role even when created *after*
         # the initial Flask bootstrap created staff_access. Email is optional;
-        # it can be provided later in Settings > License & Subscription.
+        # it is collected after the first successful login and saved to Users.
         db.execute('INSERT INTO admins(username,password_hash,created_at) VALUES(?,?,?) ON CONFLICT(username) DO UPDATE SET password_hash=excluded.password_hash',(args.username,generate_password_hash(pw),utcnow()))
         admin=db.execute('SELECT id FROM admins WHERE username=?',(args.username,)).fetchone()
         # Never overwrite existing roles or permissions when resetting password.
@@ -41,4 +41,4 @@ with app.app_context():
             (admin['id'],args.username,utcnow()))
         db.commit()
         print('Admin account ready:',args.username)
-        print('Set the administrator email later in Settings > License & Subscription.')
+        print('After first login, enter the administrator email in the popup. It is saved in the existing Users profile.')

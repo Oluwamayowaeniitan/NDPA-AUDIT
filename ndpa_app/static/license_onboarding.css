@@ -1,0 +1,68 @@
+/* First-login profile and post-login licence status dialogs. Author: Oluwamayowa. */
+.ndpa-license-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-width: 560px;
+  max-height: min(86vh, 760px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-sizing: border-box;
+  border: 1px solid var(--border, #d5e0ec);
+  border-radius: 16px;
+  padding: clamp(20px, 4vw, 30px);
+  background: var(--panel-bg, #fff);
+  color: var(--text-color, #17283f);
+  box-shadow: 0 18px 60px #102a4340;
+  margin: auto;
+}
+.ndpa-license-dialog::backdrop {
+  background: rgb(13 31 52 / 62%);
+  backdrop-filter: blur(2px);
+}
+.ndpa-license-dialog__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.ndpa-license-dialog h2 {
+  margin: 0 0 12px;
+  line-height: 1.2;
+}
+.ndpa-license-dialog p {
+  line-height: 1.55;
+}
+.ndpa-license-dialog form {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+.ndpa-license-dialog label {
+  display: grid;
+  gap: 7px;
+  font-weight: 650;
+}
+.ndpa-license-dialog input[type="email"] {
+  width: 100%;
+  min-height: 46px;
+  box-sizing: border-box;
+}
+.ndpa-license-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 560px) {
+  .ndpa-license-dialog {
+    width: calc(100vw - 20px);
+    max-height: 90vh;
+    padding: 18px;
+  }
+  .ndpa-license-dialog__header {
+    align-items: flex-start;
+  }
+  .ndpa-license-dialog__actions .button,
+  .ndpa-license-dialog form .button {
+    width: 100%;
+  }
+}

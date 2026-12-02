@@ -25,11 +25,13 @@ sudo bash /opt/ndpa-audit/scripts/install_ndpa.sh
 
 The installer creates a unique secret key and Fernet encryption key, an SQLite database in `/var/lib/ndpa-audit`, the `ndpaaudit` user, a virtual environment and the single systemd service. It prompts for the initial administrator password **without requiring an email**. The first admin's role/permissions are created automatically.
 
-**Initial licence email:** Sign in as `admin` and open **Settings → License & Subscription**. If the installation has not been registered, enter the administrator's email in the dedicated field and save it. The app attempts trial registration using that email. If registration cannot complete, the email is retained for retry. Once an entitlement exists, the registered email is fixed. The account login username remains unchanged.
+**Initial administrator email and trial:** The first successful login opens the dashboard and immediately displays a required profile-email popup. The email entered there is saved to the built-in `admin` account's existing `staff_access.email` field, exactly the same field displayed under **Users**. No separate licensing-email field is created. After saving, NDPA sends that profile email to the existing central licensing API to register the seven-day trial. The trial clock starts only when the licensing server successfully accepts the registration. If the service is temporarily unavailable, the email remains saved in the Users profile and the administrator can retry registration. The login username and password remain unchanged.
 
-A seven-day trial cannot be registered under an administrator email that has not yet been provided. Therefore the trial starts **after** the admin saves an email—not blindly during installation. A fully email-free trial would require a separately designed publisher policy and is not included here.
+Paid-license requests and OTP activation also use the built-in administrator's Users-profile email. Once a signed entitlement has been bound to an email, changing the profile email does not silently transfer that entitlement; the administrator must contact licensing support to change the registered owner email.
 
 The app has a built-in trusted HTTPS publisher address; customers do not configure or install the separate licensing administration application.
+
+The public landing page and administrator login remain available regardless of licence status. After successful authentication, the dashboard displays the first-login email prompt, trial-registration notice or licence-expiry notice as appropriate. Authenticated administrators can still reach the dashboard, Users, Settings and License & Subscription. Mutating operational actions remain blocked while the entitlement is missing, expired or invalid. The session-heartbeat endpoint is explicitly exempt from licence gating so normal scrolling and the 24-hour inactivity clock do not trigger a redirect.
 
 The test server is accessible at `http://194.163.165.4:3215`. HTTP does not encrypt credentials or OTPs; use disposable credentials/data for testing, or connect via an SSH tunnel:
 

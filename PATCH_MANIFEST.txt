@@ -1,40 +1,15 @@
-NDPA TECHNICAL AUDIT PORTAL — V2 CHANGED FILES ONLY
+NDPA AUDIT — CURRENT DEVELOP BRANCH MANIFEST
 
-Changes are relative to the ORIGINAL NDPA_Audit_Portal_Source.zip.
-Deploy into: /opt/ndpa-audit/  (the live service directory)
-Unchanged files deliberately omitted, including Excel questionnaire/template and dependencies.
-Do not delete database or uploads.
+This archive represents a GitHub develop-branch source export. It uses a single
+systemd unit, deploy/ndpa-audit.service, to supervise the web process and internal
+reminder worker.
 
-ONE-TIME STEP FOR REMINDERS
-The new reminder systemd service and timer are included in deploy/.
-The update helper installs them, but does not enable the timer to avoid sending surprise emails.
-Set SMTP, Reply-To, Public base URL and check expected deadlines before enabling.
-Then run: sudo systemctl enable --now ndpa-reminders.timer
+No separate ndpa-reminders.service or ndpa-reminders.timer is required or should
+be installed for this branch.
 
-CHANGED/NEW RUNTIME FILES:
-NEW     deploy/ndpa-reminders.service  SHA256=02de72da460ec24b95ca183a0bc068bfa34d42a9369610061d9c671fbfa3189f
-NEW     deploy/ndpa-reminders.timer  SHA256=be913397f2fa8e63807fd311fb53ab71bd8590a88025962712b9f391946321b9
-UPDATED manage.py  SHA256=1a01a07b23f93c40a27a4501efb230580d2a35e001d4d88d97291e7d1af80f58
-UPDATED ndpa_app/db.py  SHA256=276db9f2eaa184fc3b86918470c3cf03800e66f2e6d49790f4f9937ea8ca3d04
-UPDATED ndpa_app/excel.py  SHA256=be6eb69a81f184d1597554ce7586e5d333f992b9eb2702bc1b214899f3d0225c
-UPDATED ndpa_app/mailer.py  SHA256=62a859e701c39ade34a346297a39662667a4a3d36c7565198d65b06b921632c9
-NEW     ndpa_app/questionnaires.py  SHA256=e647903e28d60cd2800ef0eb66e21d95669dba1a1271efbb8a92978a6a039037
-UPDATED ndpa_app/security.py  SHA256=3ed87d04a45aca5a7f2447db834109a4a4b223abdb7e310cc25f73505757dadd
-UPDATED ndpa_app/static/app.css  SHA256=d385535e5f30fd6b8c5d6a88fe813e0babe7604069e6ae39ea4acdceac9e76c0
-UPDATED ndpa_app/static/client.js  SHA256=6e03c92ba1a627e67deda305094c27cd2ac14263d95c4569018807fe3fdd03df
-NEW     ndpa_app/static/client_review.js  SHA256=4fca930949b1b618962357fd538b7aeff1b11ae254caf52b71a4c2ad6acec0f9
-NEW     ndpa_app/static/common.js  SHA256=0b577bc30133029c9fe6a6a896785cada5ab9c1d2ba6dfe85d1024de284fdc4a
-NEW     ndpa_app/static/question_editor.js  SHA256=67ec89db482d09c158785c45f7ed1f3415b531182d9f8a8e3e0c6c5930ce3e18
-NEW     ndpa_app/static/tros-logo.png  SHA256=65a7046e618d155f51c74c1a0186a6be34dd767825347b112844df238fa12ccf
-UPDATED ndpa_app/templates/admin_dashboard.html  SHA256=8564440b17085c2396ef616ab6b1772cc5c43da67de26642e5964144ba05c69d
-NEW     ndpa_app/templates/admin_deleted.html  SHA256=e0804ed53f02fc0010e615c5292f506dc93aa6526b3b1d3e107052cb7d7f36c2
-NEW     ndpa_app/templates/admin_new_question.html  SHA256=32878d9f6c3c22363e13a4f418f4c4cef23f6301165a23ae36ec3e176e9d0bea
-UPDATED ndpa_app/templates/admin_new_task.html  SHA256=8c762b0a95d992997918f3cbe08cedd2ea4374b1ab4f040b46f9dc51405495e1
-UPDATED ndpa_app/templates/admin_settings.html  SHA256=77148a308205daf8b6a2ab958644396f81fdf8e2b3c8af8a0160d064d004464a
-UPDATED ndpa_app/templates/admin_task.html  SHA256=4e70b9265f938494174a0c2641b6c200e2975c39c6d7d75075f82da5dda7f303
-UPDATED ndpa_app/templates/base.html  SHA256=6626042c5e6a90365a4692b567dd6fe78001bb8cb795432eb2a6942a7170c922
-UPDATED ndpa_app/templates/client_form.html  SHA256=e80043201a2686c174450a498ed17265ea5c3a7313409bcf59ab343a78a7175e
-UPDATED ndpa_app/templates/client_home.html  SHA256=d2ad0df0e900e1b8db061ab030b4a89dc0f749f0f477073f152a965c8dd84cc8
-UPDATED ndpa_app/templates/client_instructions.html  SHA256=a67e7cca0e69117cc425df863949c641ad889ae842b53ef434837bbb2919028f
-NEW     ndpa_app/templates/client_review.html  SHA256=84a2f891cc0f7ac4f629a1122c2b1ee3fb124d9374c0b19286f6fbdc5e774219
-UPDATED ndpa_app/views.py  SHA256=5b4b018dab92d5660b9390f84cfa9e542155238e3ca311e5f4a5f67e975900f7
+The clean-server installer is scripts/install_ndpa.sh. It refuses to overwrite an
+existing installation. Consult docs/SINGLE_SERVICE.md before deployment.
+
+Licence onboarding uses the built-in administrator's existing Users profile
+email. The first-login popup writes to staff_access.email; no separate licensing
+email field is created. Licence notices are displayed only after authentication.

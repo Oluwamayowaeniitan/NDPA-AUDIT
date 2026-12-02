@@ -130,11 +130,12 @@ class SchedulerTests(unittest.TestCase):
 
     def test_paid_activation_can_use_saved_email_without_trial_entitlement(self):
         data = (ROOT / 'ndpa_app' / 'licensing.py').read_text()
-        self.assertIn("account_email = state.get('email') or _staff_email()",data)
+        self.assertIn("account_email = _primary_admin_email()",data)
+        self.assertIn("profile_email = _primary_admin_email()",data)
         self.assertIn("session['licensing_pending_email'] = account_email",data)
         self.assertIn("_commit_entitlement(result['entitlement'], email=account_email)",data)
         page=(ROOT/'ndpa_app'/'templates'/'license_settings.html').read_text()
-        self.assertIn('{% if state.email or account_email %}', page)
+        self.assertIn('{% if account_email %}', page)
 
     def test_reminder_branding_is_in_function_scope(self):
         data = (ROOT / 'ndpa_app' / 'mailer.py').read_text()
@@ -154,18 +155,39 @@ class SchedulerTests(unittest.TestCase):
         data = (ROOT/'manage.py').read_text()
         self.assertIn('INSERT OR IGNORE INTO staff_access',data)
         self.assertNotIn('a.add_argument(\'--email\'',data)
-        self.assertIn('Set the administrator email later',data)
+        self.assertIn('After first login, enter the administrator email in the popup',data)
 
-    def test_license_email_settings_requires_auth_csrf_and_no_entitlement(self):
+    def test_first_login_email_is_saved_to_existing_users_profile(self):
         data = (ROOT/'ndpa_app'/'licensing.py').read_text()
-        self.assertIn("@app.post('/admin/license/email')",data)
-        self.assertIn('def licensing_set_email():',data)
-        self.assertIn('csrf_check()',data)
-        self.assertIn("if state.get('entitlement') or state.get('email'):",data)
-        self.assertIn("if not _is_supervisor():",data)
+        self.assertIn("@app.post('/admin/profile/email')", data)
+        self.assertIn('def admin_profile_email():', data)
+        self.assertIn("UPDATE staff_access SET email=?, updated_at=? WHERE admin_id=?", data)
+        self.assertIn("if not _is_supervisor() or not _is_primary_admin_session():", data)
+        self.assertNotIn("def licensing_set_email():", data)
+        self.assertNotIn("@app.post('/admin/license/email')", data)
+        base = (ROOT/'ndpa_app'/'templates'/'base.html').read_text()
+        self.assertIn("url_for('admin_profile_email')", base)
+        self.assertIn('Complete your administrator profile', base)
         page=(ROOT/'ndpa_app'/'templates'/'license_settings.html').read_text()
-        self.assertIn("url_for('licensing_set_email')",page)
-        self.assertIn('Save email and register trial',page)
+        self.assertNotIn("url_for('licensing_set_email')", page)
+        self.assertIn('Administrator email (Users profile)', page)
+
+    def test_license_guard_allows_public_login_and_dashboard_without_entitlement(self):
+        data = (ROOT/'ndpa_app'/'licensing.py').read_text()
+        self.assertIn("('/', '/health', '/healthz', '/favicon.ico')", data)
+        self.assertIn("if request.method in ('GET', 'HEAD', 'OPTIONS'):", data)
+        self.assertIn("'admin_session_heartbeat'", data)
+        self.assertNotIn("return redirect(url_for('licensing_page'))\n        if path.startswith('/api/')", data)
+        self.assertIn("request.endpoint == 'admin_dashboard'", data)
+        self.assertIn("session['ndpa_license_notice_seen'] = True", data)
+
+    def test_trial_registration_is_deferred_until_authenticated_dashboard(self):
+        data = (ROOT/'ndpa_app'/'licensing.py').read_text()
+        self.assertIn("request.endpoint == 'admin_dashboard'", data)
+        self.assertIn("result = _auto_register_trial()", data)
+        self.assertIn("return 'awaiting_admin_email'", data)
+        self.assertNotIn("NDPA license startup:", data)
+        self.assertIn("_sync_legacy_owner_email()", data)
 
 
 if __name__ == '__main__':
