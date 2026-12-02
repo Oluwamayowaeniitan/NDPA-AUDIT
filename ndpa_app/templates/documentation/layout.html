@@ -1,0 +1,77 @@
+{# Project author: Oluwamayowa — public NDPA product documentation #}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="NDPA Audit Management Portal user and administrator documentation: setup, audits, CAR, licensing, users, email and security.">
+  <title>{% block docs_title %}Documentation{% endblock %} · NDPA Audit</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='tros-logo.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='documentation.css') }}">
+</head>
+<body class="ndpa-docs">
+  <a class="docs-skip" href="#docs-main">Skip to documentation</a>
+  <header class="docs-topbar">
+    <div class="docs-topbar-inner">
+      <a class="docs-brand" href="{{ url_for('documentation_home') }}" aria-label="Tros Technologies — NDPA documentation home">
+        <span class="docs-brand-logo"><img src="{{ url_for('static', filename='tros-logo.png') }}" alt="Tros Technologies logo"></span>
+        <span class="docs-brand-text"><strong>NDPA <span>Docs</span></strong><small>By Tros Technologies</small></span>
+      </a>
+      <nav class="docs-global-nav" aria-label="Main navigation">
+        <a class="docs-global-current" href="{{ url_for('documentation_home') }}">Documentation</a>
+        {% if session.get('admin_id') %}
+          <a href="{{ url_for('admin_dashboard') }}">Dashboard <span aria-hidden="true">↗</span></a>
+        {% else %}
+          <a href="{{ url_for('index') }}">Website <span aria-hidden="true">↗</span></a>
+        {% endif %}
+      </nav>
+      <div class="docs-header-search docs-search-wrap" data-docs-search-wrap>
+        <label for="docs-header-search" class="docs-search-label"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="visually-hidden">Search documentation</span></label>
+        <input id="docs-header-search" data-doc-search-input type="search" autocomplete="off" spellcheck="false" placeholder="Search documentation…" aria-controls="docs-header-results" aria-expanded="false">
+        <kbd>/</kbd>
+        <div id="docs-header-results" class="docs-search-results" role="region" aria-live="polite" aria-label="Documentation search results" hidden></div>
+      </div>
+      <a class="docs-top-link" href="{{ url_for('admin_dashboard') if session.get('admin_id') else url_for('admin_login') }}">{{ 'Back to dashboard' if session.get('admin_id') else 'Administrator login' }} <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <div class="docs-mobile-actions">
+    <button id="docs-nav-toggle" type="button" aria-expanded="false" aria-controls="docs-sidebar" class="docs-mobile-toggle"><span aria-hidden="true">☰</span> Browse topics</button>
+    <a href="{{ url_for('documentation_home') }}#docs-search">Search topics</a>
+  </div>
+
+  <div class="docs-site-layout">
+    <aside id="docs-sidebar" class="docs-sidebar" aria-label="Documentation topics">
+      <div class="docs-sidebar-inner">
+        <a class="docs-overview-link {% if not current %}is-active{% endif %}" href="{{ url_for('documentation_home') }}"><span aria-hidden="true">◈</span> Documentation home</a>
+        {% for group in groups %}
+          <div class="docs-nav-section">
+            <h2>{{ group.title }}</h2>
+            <ul>
+              {% for item in group.articles %}
+                <li><a data-doc-link data-doc-search="{{ item.title }} {{ item.description }} {{ item.eyebrow }}" class="{% if current and item.slug == current.slug %}is-active{% endif %}" href="{{ url_for('documentation_article',slug=item.slug) }}" {% if current and item.slug == current.slug %}aria-current="page"{% endif %}>{{ item.title }}</a></li>
+              {% endfor %}
+            </ul>
+          </div>
+        {% endfor %}
+        <div class="docs-sidebar-foot">Written for NDPA Audit customers and administrators.<span>Documentation is available without signing in.</span></div>
+      </div>
+    </aside>
+
+    <main id="docs-main" class="docs-main" tabindex="-1">
+      <div class="docs-content-width">
+        {% block docs_main %}{% endblock %}
+        <footer class="docs-page-footer"><span>© Tros Technologies · NDPA Audit Management Portal</span><a href="{{ url_for('documentation_home') }}">Documentation index ↑</a></footer>
+      </div>
+    </main>
+    <aside class="docs-toc" aria-label="On this page">
+      {% block docs_toc %}{% endblock %}
+    </aside>
+  </div>
+
+  <div class="docs-search-fab" aria-hidden="true">⌘ K <span>Search docs</span></div>
+  <script id="docs-index-data" type="application/json">{{ articles|tojson }}</script>
+  <script src="{{ url_for('static',filename='documentation.js') }}" defer></script>
+</body>
+</html>

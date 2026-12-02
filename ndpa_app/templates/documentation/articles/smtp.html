@@ -1,0 +1,10 @@
+{# Project author: Oluwamayowa — NDPA documentation #}
+<h2 id="where">Open the email settings</h2>
+<p>Sign in as an administrator, open the avatar menu and select <strong>Settings</strong>. Outgoing SMTP and submission-recipient settings are managed there.</p>
+<h2 id="server">Configure the mail server</h2>
+<ul><li><strong>SMTP hostname</strong> — the hostname provided by your mail service.</li><li><strong>SMTP port</strong> — commonly 587 for STARTTLS or 465 for SSL/TLS; use the values supplied by your provider.</li><li><strong>SMTP username and password</strong> — credentials authorized to send from the selected address.</li><li><strong>Connection security</strong> — STARTTLS, SSL/TLS or no TLS on a trusted relay.</li><li><strong>SMTP sender</strong> and <strong>Reply-To</strong> — use approved addresses for your organization.</li></ul>
+<p>When updating settings, leave the password field empty if you want to retain the stored encrypted credential.</p>
+<h2 id="urls">Public base URL</h2>
+<p>Set the address recipients will use to reach the portal, such as <code>https://audit.example.com</code>. For non-sensitive IP testing only, use <code>http://&lt;server-IP&gt;:3215</code>. Client invitation links must resolve externally.</p>
+<h2 id="recipients">Submission recipients</h2>
+<p>Configure the <strong>Technical Audit recipient</strong> and <strong>CAR recipient</strong> separately. They can point to the same inbox if desired. Save your changes, then use <strong>Send test email</strong> to confirm basic delivery before inviting clients.</p>

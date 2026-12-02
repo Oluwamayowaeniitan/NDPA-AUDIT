@@ -1,0 +1,39 @@
+{# Project author: Oluwamayowa #}
+{% extends 'documentation/layout.html' %}
+{% block docs_title %}Documentation{% endblock %}
+{% block docs_main %}
+  <div class="docs-home-hero">
+    <div class="docs-glow docs-glow-one" aria-hidden="true"></div>
+    <div class="docs-glow docs-glow-two" aria-hidden="true"></div>
+    <div class="docs-home-hero-inner">
+      <span class="docs-kicker"><span class="docs-kicker-dot"></span> Official product guide</span>
+      <h1>Everything NDPA Audit.<br><em>Beautifully explained.</em></h1>
+      <p>Set up your portal, guide clients through questionnaires, manage compliance returns and confidently administer every part of your workspace.</p>
+      <div class="docs-search-wrap" id="docs-search-wrap" data-docs-search-wrap>
+        <label class="docs-search-label" for="docs-search"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span class="visually-hidden">Search all documentation</span></label>
+        <input id="docs-search" data-doc-search-input type="search" autocomplete="off" spellcheck="false" placeholder="Search guides, features or settings…" aria-controls="docs-search-results" aria-expanded="false">
+        <kbd>/</kbd>
+        <div id="docs-search-results" class="docs-search-results" role="region" aria-live="polite" aria-label="Documentation search results" hidden></div>
+      </div>
+      <div class="docs-home-meta"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg> Step-by-step instructions</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg> {{ articles|length }} focused guides</span><span>Public · Free to read</span></div>
+    </div>
+    <div class="docs-hero-orbit" aria-hidden="true"><span class="docs-orbit-ring"></span><span class="docs-orbit-node">✓</span><span class="docs-orbit-line"></span><span class="docs-orbit-chip">NDPA<br><strong>Audit</strong></span></div>
+  </div>
+
+  <section class="docs-home-section" aria-labelledby="docs-start-heading">
+    <div class="docs-section-heading"><div><span class="docs-overline">POPULAR STARTING POINTS</span><h2 id="docs-start-heading">Where would you like to begin?</h2><p>Choose the guide that gets you moving.</p></div></div>
+    <div class="docs-featured-grid">
+      <a class="docs-featured docs-featured-first" href="{{ url_for('documentation_article',slug='installation') }}"><span class="docs-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 14l2 2 4-4"/></svg></span><small>START HERE</small><strong>Install NDPA Audit</strong><span>From GitHub to your own running portal, step by step.</span><b>Read guide <span aria-hidden="true">↗</span></b></a>
+      <a class="docs-featured" href="{{ url_for('documentation_article',slug='workspaces') }}"><span class="docs-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span><small>EVERYDAY WORK</small><strong>Manage workspaces</strong><span>Invite organizations, monitor progress and review results.</span><b>Read guide <span aria-hidden="true">↗</span></b></a>
+      <a class="docs-featured" href="{{ url_for('documentation_article',slug='smtp') }}"><span class="docs-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg></span><small>CONFIGURATION</small><strong>Set up notifications</strong><span>Connect SMTP, manage submission recipients and reminders.</span><b>Read guide <span aria-hidden="true">↗</span></b></a>
+    </div>
+  </section>
+
+  <section class="docs-home-section" aria-labelledby="docs-all-heading"><div class="docs-section-heading"><div><span class="docs-overline">EXPLORE THE PLATFORM</span><h2 id="docs-all-heading">Guides for every workflow</h2><p>Browse topics, from your first login to licence and data management.</p></div></div>
+    {% for group in groups %}
+      <div class="docs-category" id="category-{{ group.id }}"><div class="docs-category-label"><span class="docs-category-rail"></span><h3>{{ group.title }}</h3><span>{{ group.articles|length }} guides</span></div><div class="docs-topic-grid">{% for item in group.articles %}<a href="{{ url_for('documentation_article',slug=item.slug) }}" class="docs-topic-tile"><span><strong>{{ item.title }}</strong><small>{{ item.description }}</small></span><span class="docs-topic-arrow" aria-hidden="true">↗</span></a>{% endfor %}</div></div>
+    {% endfor %}
+  </section>
+  <section class="docs-help-banner"><div><span class="docs-overline">RELIABLE SELF-HOSTING</span><h2>Your portal, your infrastructure.</h2><p>Explore maintenance, backups and common troubleshooting guidance before working with real client records.</p></div><a href="{{ url_for('documentation_article',slug='troubleshooting') }}">Explore troubleshooting <span aria-hidden="true">↗</span></a></section>
+{% endblock %}
+{% block docs_toc %}<div class="docs-toc-inner"><span class="docs-overline">QUICK LINKS</span><h2>Explore by category</h2>{% for group in groups %}<a href="#category-{{ group.id }}">{{ group.title }}</a>{% endfor %}<div class="docs-toc-tip"><strong>Tip</strong><p>Press <kbd>/</kbd> or <kbd>Ctrl</kbd> + <kbd>K</kbd> to search the documentation.</p></div></div>{% endblock %}

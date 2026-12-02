@@ -217,6 +217,9 @@ def create_app(test_config=None):
     from .staff_session import register_staff_session
     register_staff_session(app)
 
+    from .documentation import register_documentation
+    register_documentation(app)
+
     from .licensing import register_licensing
     register_licensing(app)
 

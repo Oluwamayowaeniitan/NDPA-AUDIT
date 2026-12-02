@@ -523,6 +523,10 @@ def register_licensing(app):
     def license_access_guard():
         path = request.path
 
+        # Public help remains available before login and during licence restrictions.
+        if path == '/documentation' or path.startswith('/documentation/'):
+            return None
+
         # Public landing/login and health endpoints must never reveal an
         # installation's licence status to an unauthenticated visitor.
         if (path in ('/', '/health', '/healthz', '/favicon.ico') or

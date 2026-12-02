@@ -1,0 +1,13 @@
+{# Project author: Oluwamayowa — NDPA documentation #}
+<h2 id="prepare">Before updating</h2>
+<p>Take a backup of <code>/var/lib/ndpa-audit</code> and <code>/etc/ndpa-audit.env</code>. The persistent directory contains the SQLite database, uploads and licensing identity. Always update from a reviewed release rather than an untested development branch.</p>
+<h2 id="pull">Pull the stable branch</h2>
+<pre><code>sudo git -C /opt/ndpa-audit status --short
+sudo git -C /opt/ndpa-audit pull --ff-only origin main
+sudo /opt/ndpa-audit/.venv/bin/python -m pip install -r /opt/ndpa-audit/requirements.txt
+sudo systemctl restart ndpa-audit</code></pre>
+<p>The first command should show a clean source checkout. If local modifications exist, reconcile them rather than overwriting. Review release notes for any required migration steps before running the restart.</p>
+<h2 id="verify">Verify the update</h2>
+<pre><code>sudo systemctl status ndpa-audit --no-pager
+sudo journalctl -u ndpa-audit -n 100 --no-pager</code></pre>
+<p>An ordinary source update should not require rerunning <code>install_ndpa.sh</code>, recreating administrator accounts or resetting trial dates. Keep all installation-specific secrets and the database unchanged.</p>
