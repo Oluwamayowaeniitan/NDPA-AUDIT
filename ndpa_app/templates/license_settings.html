@@ -42,24 +42,33 @@
     <p class="micro muted">Installation ID</p>
     <p><strong>{{ installation_id }}</strong></p>
     <p class="micro muted">License reference</p>
-    <p><strong>{{ state.serial or 'Trial / not activated' }}</strong></p>
+    {% if license_entitlement and license_entitlement.kind == 'trial' %}
+    <p><strong>Trial</strong></p>
+    <p class="micro muted">Trial expiry date (UTC)</p>
+    <p><strong>{{ license_entitlement.expires_at|lic_utc }}</strong></p>
+    {% elif license_entitlement and license_entitlement.kind == 'license' %}
+    <p><strong>{{ license_entitlement.serial or state.serial or 'Paid license' }}</strong></p>
+    {% else %}
+    <p><strong>Not activated</strong></p>
+    {% endif %}
   </section>
 
+  {# The subscription card is relevant to paid licenses only. #}
+  {% if license_entitlement and license_entitlement.kind == 'license' %}
   <section class="panel panel-pad">
     <h2>Subscription</h2>
-    <p class="lic-status">{{ 'Active annual license' if current and current.kind == 'license' else 'Active trial' if current and current.kind == 'trial' else 'Restricted' }}</p>
-    {% if token %}
-    <p>Expires (UTC): <strong>{{ token.expires_at|lic_utc }}</strong></p>
-    {% endif %}
-    <p class="lic-help">Paid subscriptions last 365 days. Every existing paid installation must complete online verification every 72 hours.</p>
+    <p class="lic-status">{{ 'Active license' if current and current.kind == 'license' else 'License inactive' }}</p>
+    <p class="micro muted">License expiry date (UTC)</p>
+    <p><strong>{{ license_entitlement.expires_at|lic_utc }}</strong></p>
   </section>
+  {% endif %}
 
   <section class="panel panel-pad">
     <h2>Licensed capacity</h2>
-    <p><strong>{{ counts.users }}</strong> / {{ token.max_users if token else trial_max_users }} staff users</p>
-    <progress class="lic-progress" value="{{ counts.users }}" max="{{ token.max_users if token else trial_max_users }}"></progress>
-    <p><strong>{{ counts.workspaces }}</strong> / {{ token.max_workspaces if token else trial_max_workspaces }} client workspaces</p>
-    <progress class="lic-progress" value="{{ counts.workspaces }}" max="{{ token.max_workspaces if token else trial_max_workspaces }}"></progress>
+    <p><strong>{{ counts.users }}</strong> / {{ license_entitlement.max_users if license_entitlement else trial_max_users }} staff users</p>
+    <progress class="lic-progress" value="{{ counts.users }}" max="{{ license_entitlement.max_users if license_entitlement else trial_max_users }}"></progress>
+    <p><strong>{{ counts.workspaces }}</strong> / {{ license_entitlement.max_workspaces if license_entitlement else trial_max_workspaces }} client workspaces</p>
+    <progress class="lic-progress" value="{{ counts.workspaces }}" max="{{ license_entitlement.max_workspaces if license_entitlement else trial_max_workspaces }}"></progress>
   </section>
 </div>
 
