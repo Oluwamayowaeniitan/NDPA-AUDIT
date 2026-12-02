@@ -1,0 +1,52 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Verify email · NDPA Technical Audit Portal{% endblock %}
+{% block content %}
+
+<div class="narrow">
+  <section class="panel panel-pad">
+
+    <span class="eyebrow">Client access · Step 1 of 2</span>
+    <h1>Verify your email address</h1>
+
+    <p class="muted">
+      To protect confidential audit information, enter the
+      email address registered for this assignment.
+      We'll send a one-time verification code to that address.
+    </p>
+
+    <form method="post"
+          action="{{ url_for('client_auth_email', token=token) }}">
+
+      <input type="hidden"
+             name="csrf_token"
+             value="{{ csrf_token }}">
+
+      <label for="verify-email">Registered email address</label>
+
+      <input id="verify-email"
+             name="email"
+             type="email"
+             autocomplete="email"
+             required
+             maxlength="250"
+             placeholder="name@organization.com">
+
+      <div class="form-actions">
+        <button type="submit" class="button button-primary">
+          Send verification code
+        </button>
+      </div>
+    </form>
+
+    <p class="hint">
+      Only the registered email address can receive the code.
+      Codes expire after 10 minutes.
+      For security, requests are limited.
+    </p>
+
+  </section>
+</div>
+
+{% endblock %}

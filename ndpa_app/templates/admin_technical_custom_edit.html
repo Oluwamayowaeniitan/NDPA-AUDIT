@@ -1,0 +1,26 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Edit custom Technical Audit question{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><a class="backlink" href="{{ url_for('admin_technical_template') }}">← Technical Audit Questions</a>
+    <span class="eyebrow">Technical Audit / Custom question</span>
+    <h1>Edit custom question</h1>
+    <p class="muted">Saving creates a revised question for future assignments. Already-issued workspaces retain the previous version.</p>
+  </div>
+</div>
+<div class="narrow"><section class="panel panel-pad">
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <p class="micro muted">Checklist: {{ question.tab }} · Section: {{ question.group_name }}</p>
+    <label>Question text
+      <textarea name="question" maxlength="2400" rows="5" required>{{ question.question }}</textarea>
+    </label>
+    <label>Example supporting evidence / guidance
+      <textarea name="evidence" maxlength="1800" rows="3">{{ question.evidence }}</textarea>
+    </label>
+    <button class="button button-primary" type="submit">Save revised question</button>
+  </form>
+</section></div>
+{% endblock %}

@@ -1,0 +1,102 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}{{ 'Edit User' if record else 'Create User' }} · NDPA Audit Management Portal{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='staff_permissions.css') }}">
+<div class="page-heading">
+  <div>
+    <a href="{{ url_for('staff_users') }}" class="backlink">← User Management</a>
+    <span class="eyebrow">Administrator / Account Management</span>
+    <h1>{{ 'Edit User' if record else 'Create User' }}</h1>
+    <p class="muted">Administrators have full access. Normal users can be assigned to Technical Audit, CAR or both.</p>
+  </div>
+</div>
+<div class="narrow">
+  <section class="panel panel-pad">
+    <form method="post" action="{{ url_for('staff_user_edit',user_id=record.admin_id) if record else url_for('staff_user_new') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="form-grid">
+        <label>Full name *
+          <input name="display_name" maxlength="120" required value="{{ record.display_name if record else request.form.get('display_name','') }}">
+        </label>
+        <label>Email address *
+          <input name="email" type="email" maxlength="254" required value="{{ record.email if record else request.form.get('email','') }}">
+        </label>
+      </div>
+      {% if record %}
+      <label>Username
+        <input readonly value="{{ record.username }}">
+      </label>
+      {% else %}
+      <label>Username *
+        <input name="username" required minlength="3" maxlength="64" pattern="[A-Za-z0-9_.-]{3,64}" autocomplete="off" value="{{ request.form.get('username','') }}">
+      </label>
+      {% endif %}
+      <label>{{ 'New password (leave blank to keep current password)' if record else 'Initial password *' }}
+        <input type="password" name="password" minlength="12" maxlength="128" autocomplete="new-password" {% if not record %}required{% endif %}>
+      </label>
+      <p class="hint">Use at least 12 characters containing a letter and a number. Share initial credentials using a secure channel, not in an ordinary email.</p>
+      <hr>
+      <h2>Role</h2>
+      <label>Account type
+        <select name="role" required>
+          <option value="user" {% if (record and record.role == 'user') or (not record and request.form.get('role','user') == 'user') %}selected{% endif %}>User</option>
+          <option value="administrator" {% if (record and record.role == 'administrator') or (not record and request.form.get('role') == 'administrator') %}selected{% endif %}>Administrator</option>
+        </select>
+      </label>
+      <h2>Module permissions (normal users)</h2>
+      <div class="notice notice-info">Administrators automatically have access to both modules, user management, Settings and link security. Select one or both modules for a normal user.</div>
+      <div class="staff-permission-options">
+        <label class="staff-permission-option" for="staff-can-technical">
+          <input id="staff-can-technical" type="checkbox" name="can_technical"
+                 {% if (record and record.can_technical) or (not record and request.form.get('can_technical') == 'on') %}checked{% endif %}>
+          <span>NDPA Technical Audit</span>
+        </label>
+        <label class="staff-permission-option" for="staff-can-car">
+          <input id="staff-can-car" type="checkbox" name="can_car"
+                 {% if (record and record.can_car) or (not record and request.form.get('can_car') == 'on') %}checked{% endif %}>
+          <span>NDPC Compliance Audit Returns (CAR)</span>
+        </label>
+      </div>
+      {% if record %}
+      <hr>
+      <label class="staff-permission-option">
+        <input type="checkbox" name="is_active" {% if record.is_active %}checked{% endif %}>
+        <span>Account active (uncheck to disable sign-in)</span>
+      </label>
+      <p class="hint">Changing permissions or resetting a password signs the affected user out at their next request.</p>
+      {% endif %}
+      <div class="form-actions">
+        <a class="button button-outline" href="{{ url_for('staff_users') }}">Cancel</a>
+        <button class="button button-primary" type="submit">{{ 'Save User' if record else 'Create User' }}</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+{# NDPA_USER_DELETE_ACTION_v1: only shown on edit pages, never for own/built-in account. #}
+{% if record and record.admin_id != session.get('admin_id') and record.username|lower != 'admin' %}
+<link rel="stylesheet" href="{{ url_for('static', filename='user_deletion.css') }}">
+<div class="narrow">
+<section class="panel panel-pad user-delete-panel" aria-labelledby="delete-user-heading">
+  <h2 id="delete-user-heading">Delete user</h2>
+  <p class="muted">Permanently remove this user's login account and permissions. This cannot be undone. Client assessments and audit history will not be deleted; accounts linked to those records cannot be deleted here.</p>
+  <form method="post" action="{{ url_for('staff_user_delete', user_id=record.admin_id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Type the username <strong>{{ record.username }}</strong> to confirm
+      <input type="text" name="confirm_username" required autocomplete="off" spellcheck="false" maxlength="150">
+    </label>
+    <label>Enter your administrator password
+      <input type="password" name="admin_password" required autocomplete="current-password" maxlength="256">
+    </label>
+    <div class="form-actions">
+      <button type="submit" class="button button-outline user-delete-button">Delete User Permanently</button>
+    </div>
+  </form>
+</section>
+</div>
+{% endif %}
+
+{% endblock %}
+

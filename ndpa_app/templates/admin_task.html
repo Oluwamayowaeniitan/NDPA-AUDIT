@@ -1,0 +1,97 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Manage Technical Audit · {{ task.organization }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static',filename='workspace_review.css') }}">
+{% set assignment_state = audit_status(task) %}
+<div class="page-heading">
+  <div>
+    <a class="backlink" href="{{ url_for('admin_task',task_id=task.id) }}">← Client Workspace</a>
+    <span class="eyebrow">Technical Audit / Assignment #{{ task.id }}</span>
+    <h1>Manage Technical Audit</h1>
+    <p class="muted">{{ task.organization }} · {{ task.client_name }} · {{ task.client_email }}</p>
+  </div>
+  <span class="pill {{ 'pill-success' if task.status=='submitted' else 'pill-progress' }}">{{ assignment_state }}</span>
+</div>
+
+<section class="panel panel-pad review-screen-panel">
+  <div class="section-bar">
+    <h2>Questionnaire completion</h2>
+    <strong>{{ progress.answered }}/{{ progress.total }} answered</strong>
+  </div>
+  <progress max="{{ progress.total or 1 }}" value="{{ progress.answered }}"></progress>
+  <p class="micro muted">Shared deadline: {{ task.due_date }}{% if task.submitted_at and task.status=='submitted' %} · Submitted: {{ task.submitted_at[:16]|replace('T',' ') }} UTC{% endif %}</p>
+  {% for sh in progress.sections %}
+  <div class="section-progress">
+    <div class="section-progress-title">
+      <strong>{{ sh.name }}</strong>
+      <span class="status-word status-{{ sh.status|lower|replace(' ','-') }}">{{ sh.status }}</span>
+      <span class="micro">{{ sh.answered }}/{{ sh.total }}</span>
+    </div>
+    <progress max="{{ sh.total or 1 }}" value="{{ sh.answered }}"></progress>
+    <div class="progress-group-grid">
+      {% for group in sh.groups %}
+      <div class="progress-group">
+        <span>{{ group.name }}</span>
+        <span class="status-word status-{{ group.status|lower|replace(' ','-') }}">{{ group.status }} · {{ group.answered }}/{{ group.total }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</section>
+
+{% if task.status=='submitted' %}
+<section class="panel panel-pad review-screen-panel">
+  <h2>Submitted questionnaire documents</h2>
+  <p class="muted micro">The completed technical Excel questionnaire and supporting evidence are available for download.</p>
+  <div class="form-actions review-download-actions">
+    <a class="button button-outline" href="{{ url_for('admin_download',task_id=task.id,kind='excel') }}">Download Excel</a>
+    <a class="button button-outline" href="{{ url_for('admin_download',task_id=task.id,kind='evidence') }}">Evidence ZIP</a>
+  </div>
+</section>
+
+<section class="panel panel-pad review-screen-panel">
+  <h2>Client information</h2>
+  <div class="review-info-grid">
+    <div><span class="micro muted">Organization</span><strong>{{ task.organization }}</strong></div>
+    <div><span class="micro muted">Contact person</span><strong>{{ task.client_name }}</strong></div>
+    <div><span class="micro muted">Contact email</span><strong>{{ task.client_email }}</strong></div>
+    {% if task.contact_role %}<div><span class="micro muted">Department / role</span><strong>{{ task.contact_role }}</strong></div>{% endif %}
+  </div>
+</section>
+
+<section class="panel panel-pad review-screen-panel">
+  <h2>Submitted questions and answers</h2>
+  <p class="muted micro">Expand each checklist to review the answers, explanations and uploaded evidence submitted by the client.</p>
+  {% for sh in questionnaire.sheets %}
+  <details class="review-group" {% if loop.first %}open{% endif %}>
+    <summary>{{ sh.name }}</summary>
+    {% for group in sh.groups %}
+      <h3 class="review-category">{{ group.name }}</h3>
+      {% for q in group.questions %}
+        {% set ans = responses.get(q.id,{}) %}
+        <div class="review-answer">
+          <strong>{{ loop.index }}. {{ q.question }}</strong>
+          <div class="answer-line">
+            <span class="pill {% if ans.get('status')=='Yes' %}pill-success{% elif ans.get('status')=='No' %}pill-danger{% else %}pill-muted{% endif %}">{{ ans.get('status') or 'Not answered' }}</span>
+            {% if ans.get('notes') %}<p class="review-note">{{ ans.get('notes') }}</p>{% endif %}
+            {% for f in evidence.get(q.id,[]) %}<div class="attachment-line">📎 {{ f.original_name }}</div>{% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    {% endfor %}
+  </details>
+  {% endfor %}
+</section>
+{% else %}
+<div class="notice notice-info review-screen-panel"><strong>Draft privacy protection:</strong> Only progress and completion counts are visible before the client submits. Draft answers, explanations and evidence cannot be reviewed or downloaded.</div>
+{% endif %}
+
+{# Administrative actions — reminders, resend, reopen, link, delete — are on the workspace. #}
+<div class="form-actions review-screen-footer">
+  <a class="button button-outline" href="{{ url_for('admin_task',task_id=task.id) }}">← Back to client workspace</a>
+</div>
+{% endblock %}
+

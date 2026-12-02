@@ -1,0 +1,934 @@
+{
+  "title": "NDPA Technical Audit Questionnaire",
+  "purpose": [
+    {
+      "cell": "1",
+      "label": "NDPA  |  TECHNICAL AUDIT QUESTIONNAIRE",
+      "description": ""
+    },
+    {
+      "cell": "3",
+      "label": "01  |  PURPOSE",
+      "description": ""
+    },
+    {
+      "cell": "4",
+      "label": "This questionnaire supports a technical and organizational review of safeguards used to protect personal data under the Nigeria Data Protection Act (NDPA), using relevant ISO/IEC 27001 security control and ISMS topics.",
+      "description": ""
+    },
+    {
+      "cell": "5",
+      "label": "The goal is to understand controls in place, review available evidence, identify risks and recommend practical improvements",
+      "description": ""
+    },
+    {
+      "cell": "7",
+      "label": "02  |  ORGANIZATION DETAILS",
+      "description": ""
+    },
+    {
+      "cell": "8",
+      "label": "Organization name",
+      "description": ""
+    },
+    {
+      "cell": "9",
+      "label": "Primary contact",
+      "description": ""
+    },
+    {
+      "cell": "11",
+      "label": "03  |  HOW TO COMPLETE",
+      "description": ""
+    },
+    {
+      "cell": "12",
+      "label": "1. Complete both checklists: Annex A covers practical controls; ISMS Clauses covers governance, risks, oversight and improvement.",
+      "description": ""
+    },
+    {
+      "cell": "13",
+      "label": "2. For each question, select Yes, Partially, No or Not Applicable in the Response dropdown.",
+      "description": ""
+    },
+    {
+      "cell": "14",
+      "label": "3. Add a short explanation where useful, particularly for Partially, No or Not Applicable.",
+      "description": ""
+    },
+    {
+      "cell": "15",
+      "label": "4. In the evidence reference column, enter a document name, record number or secure sharing link. The same document can support several questions.",
+      "description": ""
+    },
+    {
+      "cell": "16",
+      "label": "5. If evidence is unavailable, state this briefly instead of preparing new documents solely to answer the questionnaire.",
+      "description": ""
+    },
+    {
+      "cell": "18",
+      "label": "04  |  RESPONSE GUIDE",
+      "description": ""
+    },
+    {
+      "cell": "19",
+      "label": "YES",
+      "description": "The control is implemented. Add a reference to supporting evidence, if available."
+    },
+    {
+      "cell": "20",
+      "label": "PARTIALLY",
+      "description": "The control is partly implemented or inconsistently applied. Briefly explain the gap."
+    },
+    {
+      "cell": "21",
+      "label": "NO",
+      "description": "The control is not currently implemented. No additional narrative is required beyond useful context."
+    },
+    {
+      "cell": "22",
+      "label": "NOT APPLICABLE",
+      "description": "The control does not apply to your environment. Briefly state why."
+    },
+    {
+      "cell": "24",
+      "label": "05  |  WORKBOOK CONTENTS",
+      "description": ""
+    },
+    {
+      "cell": "25",
+      "label": "Purpose",
+      "description": "This page explains the audit scope, status options and completion guidance."
+    },
+    {
+      "cell": "26",
+      "label": "Audit Checklist ISMS Annex A",
+      "description": "44 practical assessment items across 14 audit topics, including the technical NDPA requirements."
+    },
+    {
+      "cell": "27",
+      "label": "Audit Checklist ISMS Clause",
+      "description": "23 governance and ISMS assessment items across 7 audit topics."
+    },
+    {
+      "cell": "29",
+      "label": "06  |  AUDIT SCOPE & OBJECTIVES",
+      "description": ""
+    },
+    {
+      "cell": "30",
+      "label": "Review personal-data storage, encryption, access, physical protection, backup, recovery, suppliers, security incidents, risk management, ISMS governance and continual improvement.",
+      "description": ""
+    },
+    {
+      "cell": "31",
+      "label": "The review helps identify control weaknesses, evaluate supporting documentation and highlight improvements for secure and lawful processing of personal data.",
+      "description": ""
+    },
+    {
+      "cell": "33",
+      "label": "08  |  EVIDENCE HANDLING",
+      "description": ""
+    },
+    {
+      "cell": "34",
+      "label": "Do not enter passwords, private keys, account credentials or unnecessary personal records into this workbook. Where evidence is sensitive, provide a secure reference and agree an appropriate sharing method with the audit team.",
+      "description": ""
+    },
+    {
+      "cell": "36",
+      "label": "NEXT STEP: Open “Audit Checklist ISMS Annex A”, then complete “Audit Checklist ISMS Clause”.",
+      "description": ""
+    }
+  ],
+  "sheets": [
+    {
+      "name": "Audit Checklist ISMS Annex A",
+      "key": "annex",
+      "groups": [
+        {
+          "name": "Asset & Data Inventory",
+          "questions": [
+            {
+              "id": "A-001",
+              "area": "Asset & Data Inventory",
+              "question": "Is there an up-to-date inventory of physical IT assets, including each device’s owner, model, serial number, location and condition?",
+              "evidence": "Asset register or device inventory; inspection/condition records.",
+              "excel_row": 4,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-002",
+              "area": "Asset & Data Inventory",
+              "question": "Have you identified all systems and services that store or process personal data, including their locations and purposes?",
+              "evidence": "System/data inventory showing data types, purposes, hosting locations and cloud providers.",
+              "excel_row": 5,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-003",
+              "area": "Asset & Data Inventory",
+              "question": "Are configurations of personal-data storage systems documented and kept current?",
+              "evidence": "System configurations, infrastructure/network diagrams and cloud service configurations.",
+              "excel_row": 6,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            }
+          ]
+        },
+        {
+          "name": "Capacity, Maintenance & Software",
+          "questions": [
+            {
+              "id": "A-004",
+              "area": "Capacity, Maintenance & Software",
+              "question": "Do you monitor the performance and capacity of critical hardware against defined operating requirements?",
+              "evidence": "Performance/diagnostic reports, utilization metrics or benchmark results.",
+              "excel_row": 8,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-005",
+              "area": "Capacity, Maintenance & Software",
+              "question": "Are IT equipment maintenance activities, repairs, upgrades and planned servicing recorded?",
+              "evidence": "Maintenance calendar, repair records, upgrade logs and service agreements.",
+              "excel_row": 9,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-006",
+              "area": "Capacity, Maintenance & Software",
+              "question": "Is software inventoried and are licences, compliance and renewal dates tracked?",
+              "evidence": "Software register, licence agreements and renewal records.",
+              "excel_row": 10,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            }
+          ]
+        },
+        {
+          "name": "Endpoint Protection & Vulnerabilities",
+          "questions": [
+            {
+              "id": "A-007",
+              "area": "Endpoint Protection & Vulnerabilities",
+              "question": "Are endpoint protection tools and security settings kept current on applicable systems?",
+              "evidence": "Antivirus/antimalware status reports, host firewall settings and security baselines.",
+              "excel_row": 12,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-008",
+              "area": "Endpoint Protection & Vulnerabilities",
+              "question": "Are vulnerability scans performed and are identified weaknesses assigned, remediated and rechecked?",
+              "evidence": "Scan reports, findings tracker, remediation evidence and closure checks.",
+              "excel_row": 13,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-009",
+              "area": "Endpoint Protection & Vulnerabilities",
+              "question": "Are security updates applied promptly to servers, storage platforms and network devices?",
+              "evidence": "Patch policy, patch deployment records, exception list and update status.",
+              "excel_row": 14,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-010",
+              "area": "Endpoint Protection & Vulnerabilities",
+              "question": "Are penetration tests or security assessments conducted, with significant findings resolved?",
+              "evidence": "Penetration test report, scope, actions and retest/closure results.",
+              "excel_row": 15,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            }
+          ]
+        },
+        {
+          "name": "Backup & Recovery",
+          "questions": [
+            {
+              "id": "A-011",
+              "area": "Backup & Recovery",
+              "question": "Is there a documented backup schedule covering critical systems and personal data, aligned with required recovery needs?",
+              "evidence": "Backup policy, schedule, coverage, frequency, retention and RPO mapping.",
+              "excel_row": 17,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-012",
+              "area": "Backup & Recovery",
+              "question": "Are backup jobs monitored so successful runs and failures can be verified and addressed?",
+              "evidence": "Backup logs, job-status reports, alerts and corrective actions.",
+              "excel_row": 18,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-013",
+              "area": "Backup & Recovery",
+              "question": "Are backups restored and tested periodically, including relevant full or incremental backups?",
+              "evidence": "Restore test reports, sample selection, integrity checks, failures and remediation.",
+              "excel_row": 19,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-014",
+              "area": "Backup & Recovery",
+              "question": "Are backup copies/media securely stored, including off-site or geographically separate copies where required?",
+              "evidence": "Storage policy, site/locker access controls, off-site storage or vendor arrangements.",
+              "excel_row": 20,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-015",
+              "area": "Backup & Recovery",
+              "question": "Are backups protected by appropriate encryption, authentication and secure transfer methods?",
+              "evidence": "Backup encryption settings, access permissions, cloud controls and transfer procedures.",
+              "excel_row": 21,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-016",
+              "area": "Backup & Recovery",
+              "question": "Are expired backups and retired media securely deleted or destroyed under a retention policy?",
+              "evidence": "Retention schedule, secure deletion procedures and destruction records/certificates.",
+              "excel_row": 22,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            }
+          ]
+        },
+        {
+          "name": "Disaster Recovery & Continuity",
+          "questions": [
+            {
+              "id": "A-017",
+              "area": "Disaster Recovery & Continuity",
+              "question": "Is there an approved disaster recovery plan specifying recovery steps, responsibilities and essential services?",
+              "evidence": "Current DRP, recovery runbooks, key contacts and approval/review date.",
+              "excel_row": 24,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-018",
+              "area": "Disaster Recovery & Continuity",
+              "question": "Are recovery time and data loss targets (RTO/RPO) defined for critical services and agreed with business owners?",
+              "evidence": "RTO/RPO register, criticality assessment and business sign-off.",
+              "excel_row": 25,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-019",
+              "area": "Disaster Recovery & Continuity",
+              "question": "Has the disaster recovery plan been exercised and updated based on test results, including stakeholder communications?",
+              "evidence": "DR exercise reports, communications plan, lessons learned and action tracker.",
+              "excel_row": 26,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            }
+          ]
+        },
+        {
+          "name": "Identity & Access Management",
+          "questions": [
+            {
+              "id": "A-020",
+              "area": "Identity & Access Management",
+              "question": "Is access to systems and personal data granted by role and least-privilege rules?",
+              "evidence": "Access control policy, RBAC/role mapping and IAM configuration.",
+              "excel_row": 28,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-021",
+              "area": "Identity & Access Management",
+              "question": "Is multi-factor authentication enforced for high-risk accounts/systems, with exceptions documented and monitored?",
+              "evidence": "MFA policy, enforcement settings, coverage reports and exception approvals.",
+              "excel_row": 29,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-022",
+              "area": "Identity & Access Management",
+              "question": "Is access removed promptly when staff leave or change roles, and are inactive/orphaned accounts reviewed?",
+              "evidence": "Joiner–mover–leaver workflow, revocation records and stale-account review.",
+              "excel_row": 30,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-023",
+              "area": "Identity & Access Management",
+              "question": "Are privileged and other sensitive access rights reviewed periodically and after major system changes?",
+              "evidence": "Access review sign-offs, privileged account register and change-review evidence.",
+              "excel_row": 31,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-024",
+              "area": "Identity & Access Management",
+              "question": "Are controls in place to detect or prevent unauthorized disclosure, copying or transfer of personal data?",
+              "evidence": "DLP policy/tool configuration, exfiltration alerts and incident follow-up.",
+              "excel_row": 32,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            }
+          ]
+        },
+        {
+          "name": "Personal Data Protection",
+          "questions": [
+            {
+              "id": "A-025",
+              "area": "Personal Data Protection",
+              "question": "Is personal data classified according to sensitivity and handled using corresponding protection rules?",
+              "evidence": "Classification scheme, handling rules and classified data examples.",
+              "excel_row": 34,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-026",
+              "area": "Personal Data Protection",
+              "question": "Are anonymization or pseudonymization methods used where appropriate to reduce exposure of personal data?",
+              "evidence": "Privacy/security procedures, configuration or de-identified dataset examples.",
+              "excel_row": 35,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-027",
+              "area": "Personal Data Protection",
+              "question": "Are data protection impact assessments performed and recorded for high-risk processing?",
+              "evidence": "DPIA process, completed assessments and mitigation decisions.",
+              "excel_row": 36,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-028",
+              "area": "Personal Data Protection",
+              "question": "Are personal-data storage, retention and secure deletion rules documented and implemented?",
+              "evidence": "Data retention schedule, storage policy, deletion logs and review records.",
+              "excel_row": 37,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-029",
+              "area": "Personal Data Protection",
+              "question": "Are applicable consent records and procedures for access, correction and erasure requests maintained?",
+              "evidence": "Consent records (where applicable), privacy procedure and rights-request logs.",
+              "excel_row": 38,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            }
+          ]
+        },
+        {
+          "name": "Encryption & Key Management",
+          "questions": [
+            {
+              "id": "A-030",
+              "area": "Encryption & Key Management",
+              "question": "Is sensitive/personal data protected by approved encryption in transit and at rest, including legacy systems?",
+              "evidence": "Encryption policy, product/settings evidence, TLS certificate details and weak-protocol reviews.",
+              "excel_row": 40,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-031",
+              "area": "Encryption & Key Management",
+              "question": "Are cryptographic keys securely generated, stored, rotated, revoked and destroyed under a documented process?",
+              "evidence": "Key lifecycle policy, key custody controls, rotation logs and retirement records.",
+              "excel_row": 41,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-032",
+              "area": "Encryption & Key Management",
+              "question": "Is decryption restricted to authorized users and are cryptographic controls periodically validated?",
+              "evidence": "Decryption access controls, encryption test/validation reports and remediation records.",
+              "excel_row": 42,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            }
+          ]
+        },
+        {
+          "name": "Network Security",
+          "questions": [
+            {
+              "id": "A-033",
+              "area": "Network Security",
+              "question": "Are firewalls, network segmentation and intrusion detection/prevention controls used and regularly reviewed?",
+              "evidence": "Network diagram, firewall rules, IDS/IPS settings and security review records.",
+              "excel_row": 44,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            }
+          ]
+        },
+        {
+          "name": "Physical & Environmental Security",
+          "questions": [
+            {
+              "id": "A-034",
+              "area": "Physical & Environmental Security",
+              "question": "Is entry to data centres and other sensitive areas restricted by appropriate physical security controls?",
+              "evidence": "Physical security policy, access-control records and perimeter/entry measures.",
+              "excel_row": 46,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-035",
+              "area": "Physical & Environmental Security",
+              "question": "Are physical access events logged, retained securely and reviewed for unauthorized attempts?",
+              "evidence": "Entry/access logs, log retention controls and escalation records.",
+              "excel_row": 47,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-036",
+              "area": "Physical & Environmental Security",
+              "question": "Are surveillance and physical security systems maintained and reviewed periodically?",
+              "evidence": "CCTV maintenance reports, inspection logs and security review findings.",
+              "excel_row": 48,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-037",
+              "area": "Physical & Environmental Security",
+              "question": "Are environmental protections (fire, power, HVAC, temperature/humidity alerts) maintained and tested?",
+              "evidence": "Facilities maintenance, inspections, sensor alerts and fire protection tests.",
+              "excel_row": 49,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            }
+          ]
+        },
+        {
+          "name": "Incident Management",
+          "questions": [
+            {
+              "id": "A-038",
+              "area": "Incident Management",
+              "question": "Is there an approved incident response plan that defines roles, escalation and testing/review procedures?",
+              "evidence": "Incident response plan, tabletop/simulation results and latest review.",
+              "excel_row": 51,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-039",
+              "area": "Incident Management",
+              "question": "Are security incidents centrally recorded, investigated for root causes and analysed for recurring trends?",
+              "evidence": "Incident register/SIEM reports, RCA notes, trends and corrective actions.",
+              "excel_row": 52,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            }
+          ]
+        },
+        {
+          "name": "Supplier & Cloud Security",
+          "questions": [
+            {
+              "id": "A-040",
+              "area": "Supplier & Cloud Security",
+              "question": "Are supplier and cloud-provider security risks assessed before engagement and periodically thereafter?",
+              "evidence": "Due-diligence reviews, certifications, supplier audits and risk assessments.",
+              "excel_row": 54,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-041",
+              "area": "Supplier & Cloud Security",
+              "question": "Do supplier/cloud agreements define appropriate security, confidentiality and incident responsibilities?",
+              "evidence": "Signed contracts, NDAs, SLAs, security clauses and breach/escalation terms.",
+              "excel_row": 55,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "A-042",
+              "area": "Supplier & Cloud Security",
+              "question": "Are supplier security weaknesses followed up through corrective actions and escalation where necessary?",
+              "evidence": "Supplier issue tracker, corrective action plans and escalation/exit decisions.",
+              "excel_row": 56,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            }
+          ]
+        },
+        {
+          "name": "Security Monitoring",
+          "questions": [
+            {
+              "id": "A-043",
+              "area": "Security Monitoring",
+              "question": "Are logs and alerts from critical systems reviewed sufficiently often to detect suspicious activity and respond?",
+              "evidence": "Monitoring coverage, alert logs, incident tickets, response records and log protection.",
+              "excel_row": 58,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            }
+          ]
+        },
+        {
+          "name": "Training & Awareness",
+          "questions": [
+            {
+              "id": "A-044",
+              "area": "Training & Awareness",
+              "question": "Do employees receive current, role-appropriate security/privacy and incident-response awareness training?",
+              "evidence": "Training material, schedule, attendance, new-hire records and knowledge checks.",
+              "excel_row": 60,
+              "excel_sheet": 2,
+              "iso_reference": "",
+              "ndpa_reference": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Audit Checklist ISMS Clause",
+      "key": "clause",
+      "groups": [
+        {
+          "name": "Organizational Context",
+          "questions": [
+            {
+              "id": "C-001",
+              "area": "Organizational Context",
+              "question": "Is the ISMS scope documented, with relevant internal/external issues, threats and changes reviewed?",
+              "evidence": "ISMS scope, context review, issue/change register and scope approval.",
+              "excel_row": 4,
+              "excel_sheet": 3,
+              "iso_reference": "4.1, 4.3",
+              "ndpa_reference": "4.12"
+            },
+            {
+              "id": "C-002",
+              "area": "Organizational Context",
+              "question": "Are relevant stakeholders and their information security needs identified, reviewed and communicated?",
+              "evidence": "Interested-party register, workshop/consultation notes and requirements.",
+              "excel_row": 5,
+              "excel_sheet": 3,
+              "iso_reference": "4.2",
+              "ndpa_reference": "4.12"
+            },
+            {
+              "id": "C-003",
+              "area": "Organizational Context",
+              "question": "Has the organization adopted any information-security standards or frameworks, and can it demonstrate their use?",
+              "evidence": "Applicable policies, certificates (if any), assessment reports or implementation records.",
+              "excel_row": 6,
+              "excel_sheet": 3,
+              "iso_reference": "4.1, 4.3",
+              "ndpa_reference": "4.11"
+            }
+          ]
+        },
+        {
+          "name": "Leadership & Accountability",
+          "questions": [
+            {
+              "id": "C-004",
+              "area": "Leadership & Accountability",
+              "question": "Does senior management actively oversee the ISMS and provide support to address security risks?",
+              "evidence": "Leadership decisions, governance meeting records and resource approvals.",
+              "excel_row": 8,
+              "excel_sheet": 3,
+              "iso_reference": "5.1",
+              "ndpa_reference": "4.11, 4.12"
+            },
+            {
+              "id": "C-005",
+              "area": "Leadership & Accountability",
+              "question": "Are ISMS roles and responsibilities assigned, communicated and periodically reviewed?",
+              "evidence": "Role descriptions, RACI matrix, handover/onboarding records and review approvals.",
+              "excel_row": 9,
+              "excel_sheet": 3,
+              "iso_reference": "5.3",
+              "ndpa_reference": "4.12"
+            }
+          ]
+        },
+        {
+          "name": "Information Security Risk Management",
+          "questions": [
+            {
+              "id": "C-006",
+              "area": "Information Security Risk Management",
+              "question": "Is there a documented, consistently applied method to identify and score security risks?",
+              "evidence": "Risk method, likelihood/impact criteria, assessment tools and review timetable.",
+              "excel_row": 11,
+              "excel_sheet": 3,
+              "iso_reference": "6.1.2",
+              "ndpa_reference": "4.11, 4.12"
+            },
+            {
+              "id": "C-007",
+              "area": "Information Security Risk Management",
+              "question": "Is the security risk register maintained with owners, priorities, updates and review history?",
+              "evidence": "Current risk register, risk scores, owners, version/review history.",
+              "excel_row": 12,
+              "excel_sheet": 3,
+              "iso_reference": "6.1.2",
+              "ndpa_reference": "4.11, 4.12"
+            },
+            {
+              "id": "C-008",
+              "area": "Information Security Risk Management",
+              "question": "Are risk treatments documented with chosen safeguards, owners and relevant compliance requirements?",
+              "evidence": "Risk treatment plan, control decisions, timelines and compliance checks.",
+              "excel_row": 13,
+              "excel_sheet": 3,
+              "iso_reference": "6.1.3",
+              "ndpa_reference": "4.11, 4.12"
+            },
+            {
+              "id": "C-009",
+              "area": "Information Security Risk Management",
+              "question": "Are remaining (residual) risks formally accepted by authorized managers and reviewed when threats change?",
+              "evidence": "Residual risk log, management sign-offs, review and notification records.",
+              "excel_row": 14,
+              "excel_sheet": 3,
+              "iso_reference": "6.1.3",
+              "ndpa_reference": "4.11, 4.12"
+            }
+          ]
+        },
+        {
+          "name": "Security Objectives & Planning",
+          "questions": [
+            {
+              "id": "C-010",
+              "area": "Security Objectives & Planning",
+              "question": "Are measurable security objectives and KPIs defined and aligned with business priorities?",
+              "evidence": "Approved security objectives, KPI definitions and business alignment.",
+              "excel_row": 16,
+              "excel_sheet": 3,
+              "iso_reference": "6.2",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "C-011",
+              "area": "Security Objectives & Planning",
+              "question": "Are results against those objectives tracked and communicated to decision-makers?",
+              "evidence": "Performance reports, objective dashboard, variance analysis and review minutes.",
+              "excel_row": 17,
+              "excel_sheet": 3,
+              "iso_reference": "6.2",
+              "ndpa_reference": ""
+            },
+            {
+              "id": "C-012",
+              "area": "Security Objectives & Planning",
+              "question": "Are security objectives revised after major changes and are previous versions retained?",
+              "evidence": "Objective review/change records, stakeholder inputs and version history.",
+              "excel_row": 18,
+              "excel_sheet": 3,
+              "iso_reference": "6.2",
+              "ndpa_reference": ""
+            }
+          ]
+        },
+        {
+          "name": "Resources, Competence & Communications",
+          "questions": [
+            {
+              "id": "C-013",
+              "area": "Resources, Competence & Communications",
+              "question": "Are sufficient people, tools and funding provided to operate and improve the ISMS?",
+              "evidence": "Resource plans, staffing assignments, procurement or budget approvals.",
+              "excel_row": 20,
+              "excel_sheet": 3,
+              "iso_reference": "7.1",
+              "ndpa_reference": "4.12"
+            },
+            {
+              "id": "C-014",
+              "area": "Resources, Competence & Communications",
+              "question": "Are required security competencies defined and is staff awareness of the security policy checked?",
+              "evidence": "Competency matrix, job requirements, awareness assessments and policy acknowledgement.",
+              "excel_row": 21,
+              "excel_sheet": 3,
+              "iso_reference": "7.2, 7.3",
+              "ndpa_reference": "4.11, 4.12"
+            },
+            {
+              "id": "C-015",
+              "area": "Resources, Competence & Communications",
+              "question": "Is there an agreed process for relevant internal and external information-security communications?",
+              "evidence": "Communications plan, escalation/contact matrix and communication examples.",
+              "excel_row": 22,
+              "excel_sheet": 3,
+              "iso_reference": "7.4",
+              "ndpa_reference": "4.12"
+            },
+            {
+              "id": "C-016",
+              "area": "Resources, Competence & Communications",
+              "question": "Are required ISMS policies and records approved, version-controlled, protected and reviewed?",
+              "evidence": "Document register, change history, approvals, retention/access controls.",
+              "excel_row": 23,
+              "excel_sheet": 3,
+              "iso_reference": "7.5",
+              "ndpa_reference": "4.11"
+            }
+          ]
+        },
+        {
+          "name": "Isms Performance & Audit",
+          "questions": [
+            {
+              "id": "C-017",
+              "area": "ISMS Performance & Audit",
+              "question": "Are ISMS performance indicators defined, reviewed and escalated when results fall below expectations?",
+              "evidence": "Metrics catalogue, targets, management reports and escalation/actions.",
+              "excel_row": 25,
+              "excel_sheet": 3,
+              "iso_reference": "9.1",
+              "ndpa_reference": "4.12"
+            },
+            {
+              "id": "C-018",
+              "area": "ISMS Performance & Audit",
+              "question": "Are ISMS monitoring tools and reports checked for accuracy and used to analyse performance trends?",
+              "evidence": "Dashboard exports, tool testing records and trend analyses.",
+              "excel_row": 26,
+              "excel_sheet": 3,
+              "iso_reference": "9.1",
+              "ndpa_reference": "4.12"
+            },
+            {
+              "id": "C-019",
+              "area": "ISMS Performance & Audit",
+              "question": "Are internal or external security audits planned and conducted at defined intervals?",
+              "evidence": "Audit programme, scopes, audit reports and auditor independence evidence.",
+              "excel_row": 27,
+              "excel_sheet": 3,
+              "iso_reference": "9.2",
+              "ndpa_reference": "4.11, 4.12"
+            },
+            {
+              "id": "C-020",
+              "area": "ISMS Performance & Audit",
+              "question": "Are audit findings assigned, tracked and independently verified after corrective action?",
+              "evidence": "Findings register, owners, due dates, severity and verification reports.",
+              "excel_row": 28,
+              "excel_sheet": 3,
+              "iso_reference": "9.2",
+              "ndpa_reference": "4.11, 4.12"
+            },
+            {
+              "id": "C-021",
+              "area": "ISMS Performance & Audit",
+              "question": "Does top management formally review the ISMS at planned intervals and record decisions for improvement?",
+              "evidence": "Management review minutes covering audits, risks, incidents, KPIs and action owners.",
+              "excel_row": 29,
+              "excel_sheet": 3,
+              "iso_reference": "9.3",
+              "ndpa_reference": "4.11, 4.12"
+            }
+          ]
+        },
+        {
+          "name": "Continual Improvement",
+          "questions": [
+            {
+              "id": "C-022",
+              "area": "Continual Improvement",
+              "question": "Are security lessons, improvement opportunities and required ISMS changes evaluated and acted on?",
+              "evidence": "Improvement backlog, prioritization records and progress updates.",
+              "excel_row": 31,
+              "excel_sheet": 3,
+              "iso_reference": "10.1",
+              "ndpa_reference": "4.11, 4.12"
+            },
+            {
+              "id": "C-023",
+              "area": "Continual Improvement",
+              "question": "Are security nonconformities corrected, investigated for root cause and checked for effectiveness?",
+              "evidence": "Nonconformity log, root-cause review, action plans and effectiveness tests.",
+              "excel_row": 32,
+              "excel_sheet": 3,
+              "iso_reference": "10.2",
+              "ndpa_reference": "4.11, 4.12"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

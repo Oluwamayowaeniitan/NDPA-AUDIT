@@ -1,0 +1,168 @@
+/* Project author: Oluwamayowa */
+
+/*
+ * NDPA Audit Management Portal
+ * Client workspace dashboard styling.
+ */
+
+/* Clickable assignment rows */
+
+#workspace-selection-table tbody
+tr.workspace-clickable-row {
+  cursor: pointer;
+}
+
+#workspace-selection-table tbody
+tr.workspace-clickable-row td {
+  transition: background-color 0.18s ease;
+}
+
+#workspace-selection-table tbody
+tr.workspace-clickable-row:hover td {
+  background-color: #edf5ff;
+}
+
+#workspace-selection-table tbody
+tr.workspace-clickable-row:focus-visible {
+  outline: 2px solid #2474b8;
+  outline-offset: -2px;
+}
+
+#workspace-selection-table tbody
+tr.workspace-row-selected td {
+  background-color: #f1f7ff;
+}
+
+#workspace-selection-table tbody
+tr.workspace-row-selected:hover td {
+  background-color: #e4f0ff;
+}
+
+.workspace-org-name {
+  color: #0b2d55;
+  font-weight: 700;
+}
+
+#workspace-selection-table tbody
+tr.workspace-clickable-row:hover
+.workspace-org-name {
+  color: #1766aa;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Checkbox column */
+
+#workspace-selection-table
+.workspace-checkbox-column {
+  width: 46px;
+  min-width: 46px;
+  text-align: center;
+}
+
+#workspace-selection-table
+input[type="checkbox"] {
+  display: inline-block;
+  width: 17px;
+  min-width: 17px;
+  max-width: 17px;
+  height: 17px;
+  min-height: 17px;
+  padding: 0;
+  margin: 0;
+  vertical-align: middle;
+  accent-color: #2474b8;
+  cursor: pointer;
+}
+
+/* Main Status column */
+
+.workspace-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Submitted = Green */
+
+.workspace-status-pill--submitted {
+  background-color: #dcfce7;
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+/* Ongoing = Blue */
+
+.workspace-status-pill--ongoing {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+/* Overdue = Red */
+
+.workspace-status-pill--overdue {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+/* Module status labels */
+
+.workspace-module-label {
+  display: inline-block;
+  font-weight: 700;
+  line-height: 1.5;
+  margin-bottom: 3px;
+}
+
+.workspace-module-label--submitted {
+  color: #166534;
+}
+
+.workspace-module-label--ongoing {
+  color: #1d4ed8;
+}
+
+.workspace-module-label--overdue {
+  color: #b91c1c;
+}
+
+/* Bulk deletion: hidden until selection */
+
+#workspace-selection-form
+.workspace-bulk-actions {
+  display: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 4px 0 14px;
+}
+
+#workspace-selection-form
+.workspace-bulk-actions.is-visible {
+  display: flex;
+}
+
+/* Fallback for supported browsers */
+
+#workspace-selection-form:has(
+  input[data-workspace-select]:checked
+) .workspace-bulk-actions {
+  display: flex;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #workspace-selection-table tbody
+  tr.workspace-clickable-row td {
+    transition: none;
+  }
+}

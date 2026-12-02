@@ -1,0 +1,163 @@
+{# Project author: Oluwamayowa #}
+{% extends 'base.html' %}
+{% block title %}License & Subscription · NDPA Audit Management Portal{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static',filename='license.css') }}">
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Settings</span>
+    <h1>License &amp; Subscription</h1>
+    <p class="muted">Licenses are issued by the software owner and verified online. All existing data is retained if a subscription expires.</p>
+  </div>
+</div>
+
+{% if not is_owner %}
+<div class="notice notice-warning">Only an administrator authorized to manage licensing can activate or change this installation's license.</div>
+{% endif %}
+
+{% if reason == 'verification_failed' %}
+<div class="notice notice-warning"><strong>License verification failed.</strong> Normal application access is restricted because the required 72-hour verification did not succeed. {{ state.status_error or '' }}</div>
+{% elif reason == 'quota_exceeded' %}
+<div class="notice notice-warning"><strong>Licensed allocation exceeded.</strong> Current user or workspace usage is above the trial or licensed limit. Operational access is restricted; your stored records remain intact. Contact Licensing Support to arrange an allocation that covers your existing usage.</div>
+{% elif reason == 'trial_expired' %}
+<div class="notice notice-warning"><strong>Your seven-day trial has expired.</strong> Enter an authorized license key below to restore operational access.</div>
+{% elif reason == 'license_expired' %}
+<div class="notice notice-warning"><strong>Your paid license has expired.</strong> Renew through licensing support and verify the renewed entitlement to restore access.</div>
+{% elif reason == 'licensing_unavailable' %}
+<div class="notice notice-warning"><strong>Local licensing storage unavailable.</strong> The portal is restricted; check the server logs and the installation data directory. No records have been deleted.</div>
+{% elif reason in ('not_registered', 'invalid_local_entitlement') %}
+<div class="notice notice-warning"><strong>License activation required.</strong> Register your seven-day trial or activate an authorized annual license.</div>
+{% endif %}
+
+<div class="lic-grid">
+  <section class="panel panel-pad">
+    <h2>Installation</h2>
+    <p class="micro muted">Login username (unchanged)</p>
+    <p><strong>{{ login_username or 'Existing admin account' }}</strong></p>
+    <p class="micro muted">License administrator email</p>
+    <p><strong>{{ state.email or 'Not registered' }}</strong></p>
+    <p class="micro muted">Installation ID</p>
+    <p><strong>{{ installation_id }}</strong></p>
+    <p class="micro muted">License reference</p>
+    <p><strong>{{ state.serial or 'Trial / not activated' }}</strong></p>
+  </section>
+
+  <section class="panel panel-pad">
+    <h2>Subscription</h2>
+    <p class="lic-status">{{ 'Active annual license' if current and current.kind == 'license' else 'Active trial' if current and current.kind == 'trial' else 'Restricted' }}</p>
+    {% if token %}
+    <p>Expires (UTC): <strong>{{ token.expires_at|lic_utc }}</strong></p>
+    {% endif %}
+    <p class="lic-help">Paid subscriptions last 365 days. Every existing paid installation must complete online verification every 72 hours.</p>
+  </section>
+
+  <section class="panel panel-pad">
+    <h2>Licensed capacity</h2>
+    <p><strong>{{ counts.users }}</strong> / {{ token.max_users if token else trial_max_users }} staff users</p>
+    <progress class="lic-progress" value="{{ counts.users }}" max="{{ token.max_users if token else trial_max_users }}"></progress>
+    <p><strong>{{ counts.workspaces }}</strong> / {{ token.max_workspaces if token else trial_max_workspaces }} client workspaces</p>
+    <progress class="lic-progress" value="{{ counts.workspaces }}" max="{{ token.max_workspaces if token else trial_max_workspaces }}"></progress>
+  </section>
+</div>
+
+{% if is_owner %}
+  {% if not state.email %}
+  <section class="panel panel-pad">
+    <h2>Automatic seven-day trial</h2>
+    <p class="muted">The trial starts automatically when the licensing integration is installed and NDPA restarts. The email already saved in the built-in admin account is used; the login username remains unchanged. Trial capacity: 1 user and 5 client workspaces.</p>
+    <p><strong>Existing admin email:</strong> {{ account_email or 'Missing from User Settings' }}</p>
+    <p class="muted">If the licensing server was temporarily unreachable at installation, retry the same registration below. Retrying never resets the original trial start date.</p>
+    <form method="post" action="{{ url_for('licensing_start_trial') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="button button-outline" type="submit">Retry automatic registration</button>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if state.email %}
+  <section class="panel panel-pad">
+    <h2>Activate a license</h2>
+    <p class="muted">Enter the license key issued for <strong>{{ state.email }}</strong>. A one-time verification code will be sent to this registered email address.</p>
+
+    <form method="post" action="{{ url_for('licensing_challenge') }}" data-license-challenge-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>License key
+        <input class="lic-key" name="license_key" spellcheck="false" autocomplete="off" placeholder="NDPA-XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" required>
+      </label>
+      <p><button class="button button-primary" type="submit" data-license-challenge-submit>Verify license key</button></p>
+      <p class="lic-feedback" data-license-challenge-feedback role="status" aria-live="polite" hidden></p>
+    </form>
+
+    <button class="button button-outline button-small" type="button" data-license-open-otp hidden>Enter verification code</button>
+  </section>
+
+  <dialog class="lic-modal lic-otp-modal" id="license-otp-dialog" aria-labelledby="license-otp-title" data-auto-open="{{ 'true' if session.get('licensing_pending_key') else 'false' }}">
+    <div class="lic-modal-header">
+      <div>
+        <span class="eyebrow">License activation</span>
+        <h2 id="license-otp-title">Email verification</h2>
+      </div>
+      <button type="button" class="button button-outline button-small" data-license-close-otp aria-label="Close verification dialog">Close</button>
+    </div>
+    <p class="muted" data-license-otp-message>A six-digit verification code will be sent to the registered license administrator email. Enter the code here to activate the license.</p>
+    <form method="post" action="{{ url_for('licensing_activate') }}" data-license-activate-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Six-digit verification code
+        <input id="license-otp-input" name="otp" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required>
+      </label>
+      <p class="lic-feedback" data-license-otp-feedback role="status" aria-live="polite" hidden></p>
+      <div class="lic-modal-actions">
+        <button class="button button-primary" type="submit" data-license-activate-submit>Verify and Activate</button>
+        <button class="button button-outline" type="button" data-license-close-otp>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <noscript>
+    {% if session.get('licensing_pending_key') %}
+    <section class="panel panel-pad">
+      <h2>Enter verification code</h2>
+      <p class="muted">A six-digit code has been sent to the registered license administrator email.</p>
+      <form method="post" action="{{ url_for('licensing_activate') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Six-digit verification code
+          <input name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+        </label>
+        <button class="button button-primary" type="submit">Verify and Activate</button>
+      </form>
+    </section>
+    {% endif %}
+  </noscript>
+
+  <section class="panel panel-pad">
+    <h2>Licensing support</h2>
+    <p class="muted">Discuss upgrades, renewals, or other licensing issues directly through email or telephone. These enquiries are not created as tickets in the owner's licensing portal.</p>
+    <button type="button" class="button button-outline" data-license-open-support>Contact Licensing Support</button>
+
+    <dialog class="lic-modal" id="licensing-support-dialog" aria-labelledby="licensing-support-title">
+      <div class="lic-modal-header">
+        <h3 id="licensing-support-title">Contact Licensing Support</h3>
+        <button type="button" class="button button-outline button-small" data-license-close-support aria-label="Close licensing support">Close</button>
+      </div>
+      <p class="muted">This sends an email directly to customer care. It does not create an upgrade request inside the owner's licensing portal.</p>
+      <form method="post" action="{{ url_for('licensing_support') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Reason
+          <select name="kind">
+            <option value="upgrade">Increase licensed allocation</option>
+            <option value="renewal">Renew annual subscription</option>
+            <option value="other">Other licensing enquiry</option>
+          </select>
+        </label>
+        <label>Message
+          <textarea rows="5" name="message" minlength="12" maxlength="5000" required placeholder="Describe your request, including the number of users/workspaces or renewal details."></textarea>
+        </label>
+        <button class="button button-primary" type="submit">Send enquiry by email</button>
+      </form>
+    </dialog>
+  </section>
+  {% endif %}
+{% endif %}
+
+<script defer src="{{ url_for('static', filename='license_support.js') }}"></script>
+{% endblock %}

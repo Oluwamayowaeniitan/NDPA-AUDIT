@@ -1,0 +1,35 @@
+{# Project author: Oluwamayowa #}
+{% extends 'base.html' %}
+{% block title %}My audit workspace · NDPA Audit Management Portal{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">Secure client workspace</span>
+  <h1>Welcome, {{ task.client_name }}</h1><p class="lead">{{ task.organization }}</p>
+  <p class="muted">Select one of your assigned questionnaires. Each is saved and submitted independently.</p></div></div>
+{% if notices %}
+<section class="panel panel-pad" aria-label="Notifications"><div class="section-bar"><h2>Notifications</h2><span class="pill pill-progress">{{ notices|length }} new</span></div>
+{% for n in notices %}<div class="notice notice-info" style="margin-top:12px">
+<strong>{{ module_names.get(n.module,n.module) }}</strong><p>{{ n.message }}</p>
+<form action="{{ url_for('client_notification_read',token=token,note_id=n.id) }}" method="post">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="button button-small button-outline" type="submit">Mark as read</button></form>
+</div>{% endfor %}</section>{% endif %}
+<div class="stat-grid" style="margin-bottom:24px">
+{% for m in modules %}
+  <section class="panel panel-pad" style="min-width:0">
+    <span class="eyebrow">{{ 'Module 1' if m.module=='technical' else 'Module 2' }}</span>
+    <h2>{{ m.name }}</h2>
+    <p class="muted">{{ 'ISMS Annex A and ISMS Clause · Supporting evidence included' if m.module=='technical' else 'Five NDPC sections · Answer selection only, no evidence upload' }}</p>
+    <div class="section-bar"><span class="pill {% if m.status=='submitted' %}pill-success{% else %}pill-progress{% endif %}">{{ m.label }}</span><span class="micro">{{ m.progress.answered }}/{{ m.progress.total }} answered</span></div>
+    <progress max="{{ m.progress.total or 1 }}" value="{{ m.progress.answered }}"></progress>
+    <p class="micro muted">Submission deadline: {{ m.due_date }}</p>
+    {% if m.correction_note and m.status=='draft' %}<div class="notice notice-warning"><strong>Corrections required</strong><p>{{ m.correction_note }}</p></div>{% endif %}
+    {% if m.module=='technical' %}
+      <a class="button button-primary" href="{{ url_for('client_technical_home',token=token) }}">{{ 'View submission' if m.status=='submitted' else 'Open Technical Audit' }}</a>
+    {% else %}
+      <a class="button button-primary" href="{{ url_for('client_car_home',token=token) }}">{{ 'View submission' if m.status=='submitted' else 'Open CAR questionnaire' }}</a>
+    {% endif %}
+  </section>
+{% endfor %}
+</div>
+<section class="panel panel-pad"><h2>Your organization and contact</h2><p class="muted">These administrator-provided details are read-only.</p>
+<div class="form-grid"><label>Organization<input readonly value="{{ task.organization }}"></label><label>Contact person<input readonly value="{{ task.client_name }}"></label><label>Email<input readonly value="{{ task.client_email }}"></label><label>Role<input readonly value="{{ task.contact_role or 'Not specified' }}"></label></div></section>
+{% endblock %}

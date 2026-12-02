@@ -1,0 +1,22 @@
+{# Project author: Oluwamayowa #}
+{% extends 'base.html' %}
+{% block title %}Review CAR · NDPA Audit Management Portal{% endblock %}
+{% block content %}
+<div class="page-heading"><div><a class="backlink" href="{{ url_for('client_car_home',token=token) }}">← CAR overview</a><span class="eyebrow">Review your submission</span><h1>NDPC Compliance Audit Returns</h1><p class="muted">Verify all answers before submitting this questionnaire. Technical Audit remains independent.</p></div><span class="pill {{ 'pill-success' if module.status=='submitted' else 'pill-progress' }}">{{ label }}</span></div>
+{% if module.status!='submitted' %}
+<div class="notice notice-info"><strong>{{ progress.answered }} / {{ progress.total }} applicable questions completed.</strong>
+{% if progress.answered<progress.total %}Complete the missing answers before final submission.{% endif %}</div>
+{% endif %}
+{% for section in sections %}<section class="panel panel-pad"><div class="section-bar"><h2>{{ section.name }}</h2><a class="button button-small button-outline" href="{{ url_for('client_car_part',token=token,part=section.key) }}">{{ 'View section' if module.status=='submitted' else 'Edit answers' }}</a></div>
+{% for q in section.questions %}<div class="review-answer"><strong>{{ q.prompt }}</strong><div class="answer-line">
+{% if q.gate is defined and answers.get(q.gate.id) not in q.gate.allowed %}<span class="muted">Not applicable (skipped)</span>
+{% else %}{% set v=answers.get(q.id) %}<p>{{ v|join('; ') if v is sequence and v is not string else (v or 'Not answered') }}</p>{% endif %}
+{% if q.detail is defined and answers.get(q.id+'__detail') %}<p class="micro">{{ q.detail.label }}: {{ answers.get(q.id+'__detail') }}</p>{% endif %}
+</div></div>{% endfor %}</section>{% endfor %}
+{% if module.status=='submitted' %}<div class="notice notice-info"><strong>CAR submitted successfully.</strong> This questionnaire is read-only unless the auditor reopens it for corrections.</div>
+{% else %}<section class="panel panel-pad"><h2>Final CAR submission</h2><p>Submitting only CAR does not submit or lock the Technical Audit questionnaire.</p>
+<form action="{{ url_for('client_car_submit',token=token) }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button type="submit" class="button button-primary" {% if progress.answered<progress.total %}disabled{% endif %} id="car-submit-button">Confirm and submit CAR</button></form>
+</section>{% endif %}
+<script defer src="{{ url_for('static',filename='car_form.js') }}"></script>
+{% endblock %}

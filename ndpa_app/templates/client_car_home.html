@@ -1,0 +1,14 @@
+{# Project author: Oluwamayowa #}
+{% extends 'base.html' %}
+{% block title %}CAR Questionnaire · NDPA Audit Management Portal{% endblock %}
+{% block content %}
+<div class="page-heading"><div><a class="backlink" href="{{ url_for('client_home',token=token) }}">← My workspace</a><span class="eyebrow">Module 2</span><h1>NDPC Compliance Audit Returns</h1><p class="muted">Select responses for the five NDPC parts. No supporting files are required.</p></div><span class="pill {{ 'pill-success' if module.status=='submitted' else 'pill-progress' }}">{{ label }}</span></div>
+<section class="panel panel-pad"><div class="section-bar"><h2>CAR completion</h2><span>{{ progress.answered }}/{{ progress.total }} answered</span></div><progress max="{{ progress.total or 1 }}" value="{{ progress.answered }}"></progress><p class="micro muted">Deadline {{ module.due_date }} · Saved automatically as you answer</p>
+{% if module.correction_note and module.status=='draft' %}<div class="notice notice-warning"><strong>Corrections Required</strong><p>{{ module.correction_note }}</p></div>{% endif %}
+{% if module.status=='submitted' %}<a class="button button-primary" href="{{ url_for('client_car_review',token=token) }}">View submitted CAR</a>{% endif %}
+</section>
+<section class="panel panel-pad"><h2>Questionnaire sections</h2>
+{% for section in progress.sections %}<div class="step-card"><div class="step-icon">{{ loop.index }}</div><div class="step-detail"><h3>{{ section.name }}</h3><p>{{ section.answered }}/{{ section.total }} responses</p></div><a class="button button-outline button-small" href="{{ url_for('client_car_part',token=token,part=section.key) }}">{{ 'View' if module.status=='submitted' else 'Open' }}</a></div>{% endfor %}
+</section>
+{% if module.status!='submitted' %}<section class="panel panel-pad"><a class="button button-primary" href="{{ url_for('client_car_review',token=token) }}">Review all CAR responses →</a></section>{% endif %}
+{% endblock %}

@@ -1,0 +1,39 @@
+NDPA V2 PATCH: ONLY CHANGED AND NEW APPLICATION FILES
+
+Upload these two files to /opt on your server:
+ - NDPA_V2_Changed_Files_Only.zip
+ - apply_ndpa_v2_update.sh
+
+Run ONE update command:
+ sudo bash /opt/apply_ndpa_v2_update.sh /opt/NDPA_V2_Changed_Files_Only.zip
+
+The script stops the NDPA web service, backs up the current SQLite database and code,
+updates only the changed/new files into /opt/ndpa-audit, installs the new reminder
+systemd units, and starts the NDPA web service again.
+
+Check that the web service is healthy:
+ sudo systemctl status ndpa-audit --no-pager
+
+Then, in Admin > Settings, configure SMTP, Reply-To and Public base URL. Confirm each
+assignment's expected submission date and its Automatic Email Reminder setting.
+Enable the daily timer ONCE when you are ready to email clients:
+ sudo systemctl enable --now ndpa-reminders.timer
+
+Check timer:
+ systemctl list-timers ndpa-reminders.timer --all
+
+The timer runs at 09:00 according to the SERVER LOCAL TIME ZONE, and will email eligible
+unsubmitted clients once per day. Once enabled, it is separate from the web systemd
+service and should remain enabled after service restarts and reboots.
+
+No install.sh and no pip install are needed: Python dependencies are unchanged.
+
+If your service location ever differs from /opt/ndpa-audit, edit the update helper
+and both new systemd reminder units before running them. Your ndpa-audit.service
+currently uses /opt/ndpa-audit, so they match the service configuration you showed.
+
+Manual alternative: instead of using the update helper, you may stop ndpa-audit,
+back up /var/lib/ndpa-audit/ndpa.sqlite3 and your live code, extract this ZIP
+DIRECTLY into /opt/ndpa-audit, install the new deploy/ndpa-reminders.* units into
+/etc/systemd/system, run systemctl daemon-reload and restart ndpa-audit. The extra
+reminder timer must still be enabled separately.

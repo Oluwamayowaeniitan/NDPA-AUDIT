@@ -1,0 +1,220 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Client Workspaces · NDPA Audit Management Portal{% endblock %}
+
+{% block content %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='workspace_dashboard.css') }}">
+
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Staff / Overview</span>
+    <h1>Client workspaces</h1>
+    <p class="muted">
+      All staff users see every client assignment,
+      regardless of who created it.
+    </p>
+  </div>
+
+  <div class="action-dock-buttons">
+    <a class="button button-outline"
+       href="{{ url_for('admin_export_audits') }}">
+      Export Audit List (Excel)
+    </a>
+    <a class="button button-primary"
+       href="{{ url_for('admin_new_task') }}">
+      + Generate Client Link
+    </a>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat">
+    <strong>{{ workspaces|length }}</strong>
+    <span>Client workspaces</span>
+  </div>
+
+  <div class="stat">
+    <strong>
+      {{ workspaces|selectattr('complete')|list|length }}
+    </strong>
+    <span>Fully submitted</span>
+  </div>
+
+  <div class="stat">
+    <strong>
+      {{ workspaces|selectattr('overall','equalto','Overdue')|list|length }}
+    </strong>
+    <span>Overdue workspaces</span>
+  </div>
+
+  <div class="stat">
+    <strong>
+      {{ workspaces|selectattr('overall','equalto','On Going')|list|length }}
+    </strong>
+    <span>Ongoing workspaces</span>
+  </div>
+</div>
+
+<section class="panel panel-pad">
+  <div class="section-bar">
+    <h2>Assignments by client</h2>
+
+    {% if staff_is_admin %}
+    <a class="micro"
+       href="{{ url_for('admin_deleted') }}">
+      Deleted Items
+    </a>
+    {% endif %}
+  </div>
+
+  {% if workspaces %}
+
+    {% if staff_is_admin %}
+    <form id="workspace-selection-form"
+          method="post"
+          action="{{ url_for('admin_bulk_delete') }}">
+
+      <input type="hidden"
+             name="csrf_token"
+             value="{{ csrf_token }}">
+
+      <div id="workspace-bulk-actions"
+           class="workspace-bulk-actions">
+
+        <span id="workspace-selected-count"
+              class="micro muted"
+              aria-live="polite">
+          0 selected
+        </span>
+
+        <button id="workspace-delete-selected"
+                type="submit"
+                class="button button-danger button-small">
+          Move selected to Deleted Items
+        </button>
+      </div>
+    {% endif %}
+
+    <div class="table-scroll">
+      <table id="workspace-selection-table">
+        <thead>
+          <tr>
+            {% if staff_is_admin %}
+            <th class="workspace-checkbox-column">
+              <input type="checkbox"
+                     data-workspace-select-all
+                     aria-label="Select all client workspaces"
+                     title="Select all client workspaces">
+            </th>
+            {% endif %}
+
+            <th>Organization</th>
+            <th>Technical Audit</th>
+            <th>CAR</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for w in workspaces %}
+
+          {% set overall_key = w.overall|lower|replace(' ', '') %}
+          {% set status_key = 'submitted'
+             if w.complete or overall_key == 'submitted'
+             else 'overdue'
+             if overall_key == 'overdue'
+             else 'ongoing' %}
+
+          <tr class="workspace-clickable-row"
+              data-workspace-url="{{ url_for('admin_task',task_id=w.task.id) }}"
+              tabindex="0"
+              aria-label="Open client workspace for {{ w.task.organization }}">
+
+            {% if staff_is_admin %}
+            <td class="workspace-checkbox-column">
+              <input type="checkbox"
+                     name="task_ids"
+                     value="{{ w.task.id }}"
+                     data-workspace-select
+                     aria-label="Select {{ w.task.organization }} for deletion">
+            </td>
+            {% endif %}
+
+            <td>
+              <a class="workspace-org-name"
+                 href="{{ url_for('admin_task',task_id=w.task.id) }}">
+                #{{ w.task.id }} · {{ w.task.organization }}
+              </a>
+
+              <span class="table-sub">
+                {{ w.task.client_name }} · {{ w.task.client_email }}
+              </span>
+            </td>
+
+            {% for module_key in ('technical', 'car') %}
+            <td>
+              {% set assigned = w.modules
+                 |selectattr('module','equalto',module_key)
+                 |first %}
+
+              {% if assigned %}
+                {% set module_key_status = assigned.label
+                   |lower|replace(' ', '') %}
+
+                {% set module_status = 'submitted'
+                   if module_key_status == 'submitted'
+                   else 'overdue'
+                   if module_key_status == 'overdue'
+                   else 'ongoing' %}
+
+                <span class="workspace-module-label workspace-module-label--{{ module_status }}">
+                  {{ 'Ongoing'
+                     if module_status == 'ongoing'
+                     else assigned.label }}
+                </span>
+
+                <span class="table-sub">
+                  {{ assigned.progress.answered }}/{{ assigned.progress.total }}
+                  · Due {{ assigned.due_date }}
+                </span>
+              {% else %}
+                <span class="muted">Not assigned</span>
+              {% endif %}
+            </td>
+            {% endfor %}
+
+            <td>
+              <span class="workspace-status-pill workspace-status-pill--{{ status_key }}">
+                {{ 'Submitted' if status_key == 'submitted'
+                   else 'Overdue' if status_key == 'overdue'
+                   else 'Ongoing' }}
+              </span>
+            </td>
+          </tr>
+
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if staff_is_admin %}
+    </form>
+    {% endif %}
+
+  {% else %}
+    <div class="empty-state">
+      <h3>No client workspaces yet</h3>
+      <a class="button button-primary"
+         href="{{ url_for('admin_new_task') }}">
+        Create a client workspace
+      </a>
+    </div>
+  {% endif %}
+</section>
+
+<script src="{{ url_for('static', filename='workspace_controls.js', v='20261122-row') }}"
+        defer></script>
+{% endblock %}
+

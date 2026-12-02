@@ -1,0 +1,105 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Deleted Items · NDPA Technical Audit Portal{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <a class="backlink" href="{{ url_for('admin_dashboard') }}">← Assignments</a>
+    <span class="eyebrow">Administrator</span>
+    <h1>Deleted Items</h1>
+    <p class="muted">Restore assignments or permanently remove their records, evidence and revision archives.</p>
+  </div>
+</div>
+
+<section class="panel panel-pad">
+  {% if tasks %}
+  <form id="bulk-permanent-form" data-bulk-form method="post"
+        action="{{ url_for('admin_bulk_permanent_delete') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="notice notice-warning">
+      <strong>Permanent deletion is irreversible.</strong>
+      It removes selected assignment records, answers, evidence and revision archives.
+      Previously downloaded exports, sent emails and backups are not erased.
+    </div>
+    <div class="form-grid">
+      <label for="bulk-confirmation">
+        Type <strong>DELETE SELECTED</strong> to confirm bulk permanent deletion
+        <input id="bulk-confirmation" name="confirmation" type="text"
+               autocomplete="off" placeholder="DELETE SELECTED" required>
+      </label>
+    </div>
+    <div class="form-actions">
+      <span class="micro muted" data-selected-count aria-live="polite">0 selected</span>
+      <button class="button button-danger button-small" type="submit"
+              data-bulk-submit disabled>
+        Permanently delete selected
+      </button>
+    </div>
+    <p class="micro muted">Select at most 100 assignments per operation.</p>
+  </form>
+
+  <div class="table-scroll">
+    <table data-bulk-table="bulk-permanent-form">
+      <thead>
+        <tr>
+          <th>
+            <label class="micro" title="Select all deleted assignments shown">
+              <input type="checkbox" data-select-all aria-label="Select all deleted assignments">
+            </label>
+          </th>
+          <th>Organization</th>
+          <th>Status</th>
+          <th>Deleted UTC</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for t in tasks %}
+      <tr>
+        <td>
+          <input type="checkbox" name="task_ids" value="{{ t.id }}"
+                 form="bulk-permanent-form" data-select-item
+                 aria-label="Select deleted assignment {{ t.id }} for {{ t.organization }}">
+        </td>
+        <td>
+          <strong>#{{ t.id }} · {{ t.organization }}</strong>
+          <span class="table-sub">{{ t.client_email }}</span>
+        </td>
+        <td>{{ audit_status(t) }}</td>
+        <td>{{ t.deleted_at[:16]|replace('T', ' ') }}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin_restore_task', task_id=t.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="button button-outline button-small" type="submit">Restore</button>
+          </form>
+          <details>
+            <summary class="micro">Permanently delete this item</summary>
+            <p class="micro muted">
+              Irreversible. Removes this assignment and its evidence and revision archives.
+            </p>
+            <form method="post" action="{{ url_for('admin_permanent_delete', task_id=t.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <label class="micro" for="delete-{{ t.id }}">
+                Type <strong>DELETE {{ t.id }}</strong> to confirm
+              </label>
+              <input id="delete-{{ t.id }}" name="confirmation" required
+                     autocomplete="off" placeholder="DELETE {{ t.id }}">
+              <button class="button button-danger button-small" type="submit">
+                Delete permanently
+              </button>
+            </form>
+          </details>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">Deleted Items is empty.</div>
+  {% endif %}
+</section>
+<script src="{{ url_for('static', filename='bulk_select.js') }}" defer></script>
+{% endblock %}
+

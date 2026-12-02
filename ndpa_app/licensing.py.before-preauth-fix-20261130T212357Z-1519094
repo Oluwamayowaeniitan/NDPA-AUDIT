@@ -1,0 +1,499 @@
+"""Self-hosted NDPA license integration.
+Project author: Oluwamayowa.
+
+One administrator email, one centrally issued license, one installation ID.
+Trial: 7 days. Paid: 365 days. Paid verification: every 72 hours with
+NO offline grace after a scheduled verification fails. Client data is never deleted.
+"""
+from __future__ import annotations
+
+import fcntl
+import hashlib
+import json
+import os
+import re
+import secrets
+import sqlite3
+import time
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib import request as http_request
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PrivateFormat, NoEncryption
+from flask import abort, current_app, flash, g, jsonify, redirect, render_template, request, session, url_for
+
+from .security import admin_required, csrf_check
+from .db import get_db
+
+# Shared protocol, duplicated intentionally to avoid shipping private server code.
+from .license_protocol import b64, canonical, inspect, public_b64, proof
+
+TRIAL_SECONDS = 7 * 86400
+TRIAL_MAX_USERS = 2
+TRIAL_MAX_WORKSPACES = 5
+PAID_VERIFY_SECONDS = 72 * 3600
+YEAR_SECONDS = 365 * 86400
+LICENSE_RE = re.compile(r'^NDPA-[A-F0-9]{8}(?:-[A-F0-9]{8}){4}$')
+ALLOWED_WITHOUT_ENTITLEMENT = {'licensing_page', 'licensing_start_trial',
+    'licensing_challenge','licensing_activate','licensing_check','licensing_support'}
+
+
+def _base_dir():
+    database = Path(current_app.config['DATABASE']).resolve()
+    # Distinct DB files in the same folder still get independent identities.
+    instance_label = hashlib.sha256(str(database).encode()).hexdigest()[:20]
+    root = Path(os.environ.get('NDPA_LICENSE_DATA_DIR', str(database.parent / ('licensing-' + instance_label)))).resolve()
+    if not str(root).startswith(str(database.parent) + os.sep) and root != database.parent:
+        raise RuntimeError('Licensing data must be beneath the persistent application data directory')
+    root.mkdir(mode=0o700,parents=True,exist_ok=True)
+    return root
+
+
+def _atomic_json(path:Path, document:dict):
+    import tempfile
+    raw = json.dumps(document,sort_keys=True,indent=2).encode()
+    fd,temp=tempfile.mkstemp(prefix='.license-',dir=path.parent)
+    try:
+        with os.fdopen(fd,'wb') as f:
+            os.fchmod(f.fileno(),0o600);f.write(raw);f.flush();os.fsync(f.fileno())
+        os.replace(temp,path)
+    finally:
+        Path(temp).unlink(missing_ok=True)
+
+
+def _lock():
+    path=_base_dir() / 'transaction.lock'
+    handle=path.open('a+b')
+    os.chmod(path,0o600)
+    fcntl.flock(handle,fcntl.LOCK_EX)
+    return handle
+
+
+def _identity():
+    root=_base_dir()
+    path=root/'identity.json'
+    private_file=root/'installation_private.pem'
+    lock=_lock()
+    try:
+        if path.exists() and private_file.exists():
+            value=json.loads(path.read_text('utf-8'))
+            from cryptography.hazmat.primitives.serialization import load_pem_private_key
+            private=load_pem_private_key(private_file.read_bytes(),password=None)
+        elif path.exists() != private_file.exists():
+            raise RuntimeError('Installation identity is incomplete; restore matching data backup')
+        else:
+            private=Ed25519PrivateKey.generate()
+            value={'installation_id':str(uuid.uuid4()),'public_key':public_b64(private)}
+            fd=os.open(str(private_file),os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+            with os.fdopen(fd,'wb') as f:
+                f.write(private.private_bytes(Encoding.PEM,PrivateFormat.PKCS8,NoEncryption()))
+                f.flush();os.fsync(f.fileno())
+            _atomic_json(path,value)
+        if public_b64(private) != value['public_key']:
+            raise RuntimeError('Installation key does not match installation identity')
+        return value,private
+    finally:
+        fcntl.flock(lock,fcntl.LOCK_UN);lock.close()
+
+
+def _read_state():
+    path=_base_dir()/'state.json'
+    try:
+        return json.loads(path.read_text('utf-8')) if path.exists() else {}
+    except (ValueError,OSError):
+        return {}
+
+
+def _write_state(value):
+    _atomic_json(_base_dir()/'state.json',value)
+
+
+def _server_url():
+    url=os.environ.get('NDPA_LICENSE_SERVER_URL','').strip().rstrip('/')
+    parsed=urlsplit(url)
+    local_http=(parsed.scheme == 'http' and parsed.hostname in ('localhost','127.0.0.1','::1')
+                and not parsed.username and not parsed.password and not parsed.path
+                and not parsed.query and not parsed.fragment)
+    if parsed.scheme != 'https' and not (local_http and (
+            current_app.testing or os.environ.get('NDPA_LICENSE_DEV_HTTP') == '1')):
+        raise RuntimeError('Licensing requires HTTPS; local HTTP is allowed only with '
+                           'NDPA_LICENSE_DEV_HTTP=1 and a loopback address')
+    return url
+
+
+def _public_key():
+    value=os.environ.get('NDPA_LICENSE_PUBLIC_KEY','')
+    if not value:
+        raise RuntimeError('NDPA_LICENSE_PUBLIC_KEY is not configured')
+    return value
+
+
+def _api(endpoint,payload=None):
+    """No credentials/client data other than admin email and license protocol metadata."""
+    url=_server_url()+'/api/v1/'+endpoint
+    body=json.dumps(payload or {},separators=(',',':')).encode()
+    req=http_request.Request(url,method='POST',data=body,headers={'Content-Type':'application/json','Accept':'application/json'})
+    try:
+        with http_request.urlopen(req,timeout=8) as response:
+            result=json.loads(response.read(16384))
+    except HTTPError as exc:
+        try: message=json.loads(exc.read(4096)).get('error','License verification rejected')
+        except Exception: message='License verification rejected'
+        raise ValueError(message) from exc
+    except (URLError,TimeoutError,OSError) as exc:
+        raise ConnectionError('Licensing server unavailable; no verification grace period applies') from exc
+    if not result.get('ok'):
+        raise ValueError(result.get('error','License verification rejected'))
+    return result
+
+
+def _signed_action(action,**extra):
+    identity,private=_identity()
+    envelope={'action':action,'installation_id':identity['installation_id'],
+              'timestamp':int(time.time()),'nonce':secrets.token_urlsafe(24)}
+    import base64
+    envelope.update(extra)
+    envelope['signature']=b64(private.sign(canonical(envelope)))
+    return envelope
+
+
+def _validate_token(value):
+    identity,_=_identity()
+    payload=inspect(value,_public_key())
+    stamp=int(time.time())
+    if payload.get('version') != 1 or payload.get('installation_id') != identity['installation_id']:
+        raise ValueError('License entitlement is not for this installation')
+    if payload.get('kind') not in ('trial','license') or not isinstance(payload.get('expires_at'),int):
+        raise ValueError('Invalid entitlement details')
+    if payload.get('kind')=='trial':
+        if (payload.get('max_users') != TRIAL_MAX_USERS or
+                payload.get('max_workspaces') != TRIAL_MAX_WORKSPACES):
+            raise ValueError('Trial entitlement must allow exactly 2 users and 5 client workspaces')
+    if payload.get('kind')=='license':
+        if not payload.get('serial') or any(not isinstance(payload.get(k),int) or payload[k]<1 for k in ('max_users','max_workspaces')):
+            raise ValueError('Invalid paid entitlement')
+        if payload.get('next_verify_at') != payload.get('verified_at',0)+PAID_VERIFY_SECONDS:
+            raise ValueError('Unexpected paid verification schedule')
+    return payload
+
+
+def _staff_email():
+    """Determine the authenticated account's email from known database schemas.
+    Never trust email submitted by a browser when a registered email already exists.
+    """
+    admin_id=session.get('admin_id')
+    if not admin_id: return ''
+    db=get_db()
+    for table,id_col in [('staff_users','admin_id'),('staff_accounts','admin_id'),('admins','id'),('users','id')]:
+        columns={x['name'] for x in db.execute(f'PRAGMA table_info("{table}")')}
+        if id_col not in columns or 'email' not in columns:continue
+        row=db.execute(f'SELECT email FROM "{table}" WHERE "{id_col}"=? LIMIT 1',(admin_id,)).fetchone()
+        if row and row['email'] and '@' in row['email']:
+            return str(row['email']).lower().strip()
+    return ''
+
+
+def _license_admin_email():
+    current=_staff_email()
+    state=_read_state()
+    # The paid-license owner email remains fixed even when another staff member logs in.
+    return state.get('email','') or current
+
+
+def _admin_username():
+    """Informational only. The admin login name is NEVER replaced with licensing email."""
+    admin_id = session.get('admin_id')
+    if not admin_id:
+        return ''
+    db = get_db()
+    columns = {row['name'] for row in db.execute('PRAGMA table_info("admins")')}
+    for key in ('username', 'login', 'name'):
+        if key in columns and 'id' in columns:
+            row = db.execute(f'SELECT "{key}" AS username FROM admins WHERE id=?', (admin_id,)).fetchone()
+            if row and row['username']:
+                return str(row['username'])
+    return ''
+
+
+def _is_supervisor():
+    """Require a signed-in existing administrator; never grant rights by email alone.
+
+    This is compatible with staff_users.is_admin/role and legacy admins username=admin.
+    Role handling is intentionally fail-closed when staff user metadata is present.
+    """
+    admin_id = session.get('admin_id')
+    if not admin_id:
+        return False
+    try:
+        db = get_db()
+        staff_cols = {row['name'] for row in db.execute('PRAGMA table_info("staff_users")')}
+        if 'admin_id' in staff_cols:
+            if 'is_admin' in staff_cols:
+                row = db.execute('SELECT is_admin AS privilege FROM staff_users WHERE admin_id=?', (admin_id,)).fetchone()
+                if row is not None:
+                    return str(row['privilege']).strip().lower() in ('1', 'true', 'admin', 'administrator', 'super_admin', 'superadmin', 'system_admin')
+            elif 'role' in staff_cols:
+                row = db.execute('SELECT role AS privilege FROM staff_users WHERE admin_id=?', (admin_id,)).fetchone()
+                if row is not None:
+                    return str(row['privilege']).strip().lower() in ('admin', 'administrator', 'super_admin', 'superadmin', 'system_admin')
+        admin_cols = {row['name'] for row in db.execute('PRAGMA table_info("admins")')}
+        if {'id', 'username'} <= admin_cols:
+            row = db.execute('SELECT username FROM admins WHERE id=?', (admin_id,)).fetchone()
+            return bool(row and str(row['username']).strip().lower() == 'admin')
+        # Single legacy administrator: only the initial account can own licensing.
+        if 'id' in admin_cols and not staff_cols:
+            row = db.execute('SELECT MIN(id) AS first_id FROM admins').fetchone()
+            return bool(row and int(row['first_id']) == int(admin_id))
+    except (ValueError, KeyError, TypeError, sqlite3.Error):
+        return False
+    return False
+
+
+from .license_quota import enforce_limits as _enforce_limits, counts as _count_rows
+
+
+def _enforce_local_limits(payload):
+    _enforce_limits(get_db(), payload)
+
+
+def _counts():
+    try:
+        return _count_rows(get_db())
+    except (sqlite3.Error, RuntimeError):
+        return {'users': 0, 'workspaces': 0}
+
+
+def _commit_entitlement(token,email=''):
+    payload=_validate_token(token)
+    if email and payload.get('email')!=email:
+        raise ValueError('License email does not match requested administrator account')
+    state=_read_state()
+    # Preserve the association established at the first successful trial registration.
+    if state.get('email') and payload.get('email')!=state['email']:
+        raise ValueError('License email differs from registered installation owner')
+    if payload['kind']=='license':
+        use=_counts()
+        if use['users']>payload['max_users'] or use['workspaces']>payload['max_workspaces']:
+            raise ValueError('Current usage exceeds licensed users or client workspaces. Contact Licensing Support for an adequate allocation; existing data is preserved.')
+    # Always store a genuine central trial even if preexisting usage is above its cap.
+    # Access is then restricted until the installation has a sufficiently sized paid license.
+    _enforce_local_limits(payload)
+    _write_state({'entitlement':token,'email':payload['email'],'serial':payload.get('serial'),
+                  'kind':payload['kind'],'status_error':'',
+                  'last_seen_at':max(int(time.time()),int(state.get('last_seen_at') or 0))})
+    return payload
+
+
+def _verification():
+    state=_read_state()
+    if not state.get('entitlement'):
+        return None,'not_registered'
+    try:payload=_validate_token(state['entitlement'])
+    except (ValueError,RuntimeError) as exc:return None,'invalid_local_entitlement'
+    timestamp=int(time.time())
+    last_seen=state.get('last_seen_at',0)
+    try:last_seen=int(last_seen)
+    except (ValueError,TypeError):last_seen=0
+    if timestamp + 120 < last_seen:
+        return None,'clock_rollback_detected'
+    if timestamp-last_seen >= 300:
+        state['last_seen_at']=timestamp
+        _write_state(state)
+    if timestamp >= payload['expires_at']:
+        return None,'trial_expired' if payload['kind']=='trial' else 'license_expired'
+    usage=_counts()
+    if (usage['users']>payload['max_users'] or
+            usage['workspaces']>payload['max_workspaces']):
+        return None,'quota_exceeded'
+    if payload['kind']=='trial':
+        return payload,''
+    if timestamp < payload['next_verify_at']:
+        return payload,''
+    # A due, failed verification immediately locks protected routes; no offline grace.
+    try:
+        response=_api('license/verify',_signed_action('license/verify',serial=payload['serial']))
+        fresh=_commit_entitlement(response['entitlement'])
+        if fresh['kind']!='license' or fresh['serial']!=payload['serial']:
+            raise ValueError('Mismatched license revalidation')
+        return fresh,''
+    except (ValueError,ConnectionError,RuntimeError,KeyError) as exc:
+        state['status_error']=str(exc)[:200]
+        _write_state(state)
+        return None,'verification_failed'
+
+
+def _begin_trial(email):
+    email=str(email).strip().lower()
+    if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email) or len(email)>254:
+        raise ValueError('Enter your administrator email address')
+    # Licensing email is separate from the existing admin login username.
+    # The central server binds this email to the installation on trial registration.
+    identity,_=_identity()
+    result=_api('trial/register',_signed_action('trial/register',email=email,public_key=identity['public_key']))
+    return _commit_entitlement(result['entitlement'],email=email)
+
+
+def _page_data():
+    state=_read_state()
+    try: token=_validate_token(state['entitlement']) if state.get('entitlement') else None
+    except (ValueError,RuntimeError): token=None
+    payload,reason=_verification() if token else (None,'not_registered')
+    return dict(state=state,token=token,current=payload,reason=reason,
+                counts=_counts(), account_email=_staff_email(),
+                login_username=_admin_username(), is_owner=_is_supervisor(),
+                trial_max_users=TRIAL_MAX_USERS,
+                trial_max_workspaces=TRIAL_MAX_WORKSPACES,now=int(time.time()))
+
+
+def register_licensing(app):
+    if getattr(app,'_ndpa_licensing_registered',False):return
+    app._ndpa_licensing_registered=True
+
+    @app.before_request
+    def license_access_guard():
+        # Exempt only static branding, authentication, and license recovery routes.
+        if request.path.startswith('/static/') or request.path.startswith('/portal-brand/'):
+            return None
+        if request.endpoint in ALLOWED_WITHOUT_ENTITLEMENT or request.path in ('/admin/login','/admin/logout'):
+            return None
+        # Permit pre-authentication steps (password reset, staff 2FA) to complete.
+        if not session.get('admin_id') and request.path.startswith('/admin/') and (
+             'login' in request.path or '2fa' in request.path or 'otp' in request.path
+             or 'reset' in request.path or 'logout' in request.path):
+            return None
+        # Administrator explicitly registers the licensing email from the GUI.
+        # We never change the existing admin username or the staff account email.
+        entitlement,reason=_verification()
+        if entitlement:
+            if request.method=='POST' and request.endpoint in ('staff_user_new','admin_new_task'):
+                current=_counts()
+                limited_users=(request.endpoint=='staff_user_new' and entitlement.get('max_users')
+                               and current['users'] >= entitlement['max_users'])
+                limited_workspaces=(request.endpoint=='admin_new_task' and entitlement.get('max_workspaces')
+                                    and current['workspaces'] >= entitlement['max_workspaces'])
+                if limited_users or limited_workspaces:
+                    msg='Licensed user quota reached' if limited_users else 'Licensed client workspace quota reached'
+                    if request.path.startswith('/api/'):
+                        return jsonify(ok=False,error=msg),409
+                    flash(msg+'. Contact Licensing Support if you need more capacity.','error')
+                    return redirect(url_for('licensing_page'))
+            return None
+        if request.path.startswith('/admin') and session.get('admin_id'):
+            return redirect(url_for('licensing_page'))
+        if request.path.startswith('/api/'):
+            return jsonify(ok=False,error='Subscription activation required'),423
+        if request.path.startswith('/admin'):
+            # Keep login available even if a trial has expired.
+            return redirect(url_for('admin_login'))
+        return render_template('license_restricted.html',reason=reason),423
+
+    @app.get('/admin/license')
+    @admin_required
+    def licensing_page():
+        return render_template('license_settings.html', **_page_data())
+
+    @app.post('/admin/license/trial')
+    @admin_required
+    def licensing_start_trial():
+        if not _is_supervisor():abort(403)
+        csrf_check()
+        if _read_state().get('entitlement'):
+            flash('This installation has already registered a trial or paid license.','error')
+        else:
+            try:
+                email=request.form.get('email','')
+                _begin_trial(email)
+                flash('Seven-day trial registered successfully.','success')
+            except (ValueError,RuntimeError,ConnectionError) as exc:flash(str(exc),'error')
+        return redirect(url_for('licensing_page'))
+
+    @app.post('/admin/license/challenge')
+    @admin_required
+    def licensing_challenge():
+        if not _is_supervisor():abort(403)
+        csrf_check()
+        state=_read_state()
+        if not state.get('email'):
+            flash('Register the installation trial using the administrator email first.','error')
+        else:
+            try:
+                raw=request.form.get('license_key','').strip().upper()
+                if not LICENSE_RE.fullmatch(raw):raise ValueError('Invalid license key format')
+                _api('license/challenge',_signed_action('license/challenge',email=state['email'],license_key=raw))
+                # Store key only briefly, in the signed Flask browser session, not a local database.
+                from cryptography.fernet import Fernet
+                cipher=Fernet(current_app.config['ENCRYPTION_KEY'].encode()).encrypt(raw.encode())
+                session['licensing_pending_key']=cipher.decode()
+                session['licensing_pending_until']=int(time.time())+600
+                flash('A verification code has been emailed to the licensed administrator.','success')
+            except (ValueError,RuntimeError,ConnectionError) as exc:flash(str(exc),'error')
+        return redirect(url_for('licensing_page'))
+
+    @app.post('/admin/license/activate')
+    @admin_required
+    def licensing_activate():
+        if not _is_supervisor():abort(403)
+        csrf_check()
+        pending=session.get('licensing_pending_key','')
+        if not pending or int(time.time())>=session.get('licensing_pending_until',0):
+            flash('License activation challenge expired. Request a new code.','error')
+        else:
+            try:
+                from cryptography.fernet import Fernet
+                raw=Fernet(current_app.config['ENCRYPTION_KEY'].encode()).decrypt(pending.encode(),ttl=600).decode()
+                state=_read_state()
+                result=_api('license/activate',_signed_action('license/activate',email=state['email'],license_key=raw,otp=request.form.get('otp','')))
+                token=_commit_entitlement(result['entitlement'],email=state['email'])
+                if token.get('kind')!='license':raise ValueError('Paid license activation was not confirmed')
+                session.pop('licensing_pending_key',None)
+                session.pop('licensing_pending_until',None)
+                flash('Your licensed subscription has been activated.','success')
+            except (ValueError,RuntimeError,ConnectionError,KeyError) as exc:flash(str(exc),'error')
+            except Exception:
+                flash('Could not complete activation. Request a new verification code.','error')
+        return redirect(url_for('licensing_page'))
+
+    @app.post('/admin/license/check')
+    @admin_required
+    def licensing_check():
+        if not _is_supervisor():abort(403)
+        csrf_check()
+        state=_read_state()
+        try:
+            payload=_validate_token(state['entitlement'])
+            if payload['kind']!='license':raise ValueError('Paid license has not been activated')
+            result=_api('license/verify',_signed_action('license/verify',serial=payload['serial']))
+            _commit_entitlement(result['entitlement'])
+            flash('License verified successfully.','success')
+        except (ValueError,RuntimeError,ConnectionError,KeyError) as exc:
+            state['status_error']=str(exc)[:200]
+            _write_state(state)
+            flash(str(exc),'error')
+        return redirect(url_for('licensing_page'))
+
+    @app.post('/admin/license/support')
+    @admin_required
+    def licensing_support():
+        if not _is_supervisor():abort(403)
+        csrf_check()
+        try:
+            kind=request.form.get('kind','other')
+            message=request.form.get('message','')
+            if kind not in ('upgrade','renewal','other') or len(message.strip())<12:raise ValueError('Explain your request')
+            _api('support',_signed_action('license/support',kind=kind,message=message.strip()[:5000]))
+            flash('Your support enquiry was sent successfully.','success')
+        except (ValueError,RuntimeError,ConnectionError) as exc:flash(str(exc),'error')
+        return redirect(url_for('licensing_page'))
+
+    @app.template_filter('lic_utc')
+    def lic_utc(value):
+        return datetime.fromtimestamp(int(value),timezone.utc).strftime('%Y-%m-%d %H:%M UTC') if value else '—'
+
+    @app.context_processor
+    def license_nav():
+        # Keep the existing Appearance/branding unchanged.
+        return {'license_settings_url':url_for('licensing_page') if session.get('admin_id') else None}

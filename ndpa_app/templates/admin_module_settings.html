@@ -1,0 +1,12 @@
+{# Project author: Oluwamayowa #}
+{% extends 'base.html' %}
+{% block title %}Module email settings · NDPA Audit Management Portal{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">Administrator / Settings / Module Notifications</span><h1>Submission email recipients</h1><p class="muted">Each questionnaire sends its documents to its own configured email address immediately after submission.</p></div></div>
+<div class="narrow"><section class="panel panel-pad"><form method="post" action="{{ url_for('admin_module_settings') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<h2>NDPA Technical Audit</h2><label>Technical Audit submission recipient *<input type="email" name="technical_notification_email" value="{{ tech_recipient }}" required></label>
+<p class="hint">Receives the completed Excel questionnaire and evidence ZIP.</p><hr>
+<h2>NDPC Compliance Audit Returns (CAR)</h2><label>CAR submission recipient *<input type="email" name="car_notification_email" value="{{ car_recipient }}" required></label>
+<p class="hint">Receives the completed Word and PDF documents. CAR never generates an evidence ZIP.</p>
+<div class="form-actions"><button type="submit" class="button button-primary">Save module recipients</button><a class="button button-outline" href="{{ url_for('admin_settings') }}">Other Settings</a></div></form></section></div>
+{% endblock %}

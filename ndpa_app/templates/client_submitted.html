@@ -1,0 +1,4 @@
+{# Project author: Oluwamayowa #}
+{% extends 'base.html' %}{% block title %}Submission received · NDPA Audit{% endblock %}{% block content %}
+<section class="confirmation"><div class="big-check">✓</div><span class="eyebrow">Questionnaire completed</span><h1>Thank you. Your submission was received.</h1><p class="lead">{{ task.organization }} submitted the NDPA technical audit questionnaire on {{ task.submitted_at[:10] }}.</p><div class="panel confirmation-info"><div><span>Assignment</span><strong>#{{ task.id }}</strong></div><div><span>Status</span><strong>Submitted</strong></div><div><span>Submitted (UTC)</span><strong>{{ task.submitted_at[:16]|replace('T',' ') }}</strong></div></div><p class="muted">Your responses and evidence have been securely stored.</p><a class="button button-outline" href="{{ url_for('client_home',token=token) }}">Back to task summary</a></section>
+{% endblock %}

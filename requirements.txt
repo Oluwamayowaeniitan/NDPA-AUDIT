@@ -1,0 +1,7 @@
+Flask>=3.1,<4
+Gunicorn>=23,<25
+cryptography>=44,<47
+qrcode>=8.0,<9
+python-docx>=1.2,<2
+reportlab>=4.4,<5
+Pillow>=11,<13

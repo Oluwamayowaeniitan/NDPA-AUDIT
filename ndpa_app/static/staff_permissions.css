@@ -1,0 +1,18 @@
+/* Project author: Oluwamayowa */
+
+/* Only user-management checkboxes are affected. */
+.staff-permission-options {display:grid; gap:12px; margin:16px 0 22px;}
+.staff-permission-option {display:flex !important; align-items:center !important; gap:14px !important;
+  min-height:58px; box-sizing:border-box; width:100%; padding:14px 16px;
+  border:1px solid #cbdff2; border-radius:11px; background:#fff;
+  cursor:pointer; font-weight:600; color:#0e2f52;}
+.staff-permission-option:hover {background:#f1f7fe; border-color:#8ab9e5;}
+.staff-permission-option:has(input:checked) {background:#eef7ff; border-color:#7fb5e2;}
+.staff-permission-option input[type=checkbox] {appearance:auto !important;
+  position:static !important; display:block !important; flex:0 0 18px !important;
+  width:18px !important; min-width:18px !important; max-width:18px !important;
+  height:18px !important; min-height:18px !important; margin:0 !important;
+  padding:0 !important; accent-color:#2776b8;}
+.staff-permission-option span {display:block; flex:1 1 auto; min-width:0; line-height:1.45;
+  text-align:left !important; overflow-wrap:anywhere;}
+@media (max-width:560px) {.staff-permission-option {padding:12px; gap:10px;}}

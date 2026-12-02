@@ -1,0 +1,125 @@
+/* Project author: Oluwamayowa */
+
+/* Modular client workspace and NDPC CAR inputs */
+.option-line{display:flex;align-items:flex-start;gap:.65rem;margin:.5rem 0;padding:.65rem .75rem;border:1px solid #d8e5f3;border-radius:.6rem;line-height:1.5;cursor:pointer}
+.option-line:hover{background:#f0f6fd;border-color:#7aabd9}
+.option-line input{margin-top:.2rem;flex-shrink:0}
+fieldset.review-answer{margin:1rem 0;padding:1.15rem;border:1px solid #dae4ef;border-radius:.75rem;min-width:0}
+fieldset.review-answer legend{padding:0 .4rem;font-weight:650;line-height:1.5}
+fieldset.review-answer legend strong{font-size:.97rem}
+fieldset.review-answer[hidden],.car-detail[hidden],[hidden]{display:none!important}
+.car-detail{display:block;margin-top:.8rem}
+#car-part-form select[multiple]{min-height:12rem;width:100%;max-width:100%}
+#car-part-form .radio-pill{margin:0 .5rem .25rem 0}
+.step-card{margin-bottom:10px}
+@media(max-width:720px){fieldset.review-answer{padding:.75rem}.option-line{padding:.6rem}}
+
+/* Questions hub: independent two-column layout, not four dashboard stat columns. */
+.questionnaire-card-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:22px;
+  max-width:1100px;
+  margin-bottom:22px;
+  align-items:stretch;
+}
+.questionnaire-card{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  margin-bottom:0;
+}
+.questionnaire-card-description{overflow-wrap:anywhere;line-height:1.65;}
+.questionnaire-card-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:auto;
+  align-items:stretch;
+  justify-content:flex-start;
+}
+.questionnaire-card-actions .button{
+  flex:1 1 170px;
+  min-width:0;
+  min-height:44px;
+  white-space:normal;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+.questionnaire-version-note{max-width:1100px;}
+
+/* Workspace form: checkbox next to (not separated from) its description. */
+.workspace-module-options{display:grid;gap:12px;margin:14px 0 6px;}
+.workspace-module-options .workspace-module-choice{
+  display:grid;
+  grid-template-columns:20px minmax(0,1fr);
+  gap:13px;
+  align-items:center;
+  width:100%;
+  min-height:64px;
+  margin:0;
+  padding:15px 18px;
+  cursor:pointer;
+}
+.workspace-module-choice input[type="checkbox"],
+.option-line input[type="checkbox"]{
+  appearance:auto;
+  display:block!important;
+  width:18px!important;
+  min-width:18px!important;
+  max-width:18px!important;
+  height:18px;
+  min-height:18px;
+  padding:0!important;
+  margin:0!important;
+  flex:0 0 18px;
+  box-shadow:none;
+  accent-color:#246fb1;
+}
+.workspace-module-choice span{
+  display:block;
+  min-width:0;
+  overflow-wrap:anywhere;
+  line-height:1.5;
+  font-size:14px;
+  font-weight:650;
+}
+.workspace-module-choice:has(input:checked){background:#f4f9ff;border-color:#9ac3e8;}
+.workspace-create-actions{flex-wrap:wrap;}
+@media(max-width:780px){
+  .questionnaire-card-grid{grid-template-columns:minmax(0,1fr);gap:14px;}
+}
+@media(max-width:540px){
+  .workspace-create-actions{align-items:stretch;}
+  .workspace-create-actions .button{flex:1 1 160px;}
+}
+
+/* Dashboard bulk selection: CSS fallback works even if the JS is not loaded. */
+#workspace-selection-table input[type="checkbox"] {
+  display:inline-block!important;
+  box-sizing:border-box;
+  width:17px!important;
+  min-width:17px!important;
+  max-width:17px!important;
+  height:17px!important;
+  min-height:17px!important;
+  margin:0!important;
+  padding:0!important;
+  vertical-align:middle;
+  accent-color:#246fb1;
+}
+#workspace-selection-table th:first-child,
+#workspace-selection-table td:first-child { width:46px; text-align:center; }
+#workspace-selection-form .workspace-bulk-actions {
+  display:none;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:12px;
+  margin:4px 0 14px;
+}
+#workspace-selection-form .workspace-bulk-actions.is-visible,
+#workspace-selection-form:has(input[data-workspace-select]:checked) .workspace-bulk-actions {
+  display:flex;
+}
+

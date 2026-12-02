@@ -1,0 +1,108 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Create Client Workspace · NDPA Audit Management Portal{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Staff / New workspace</span>
+    <h1>Generate secure client link</h1>
+    <p class="muted">
+      One secure client link, one shared deadline,
+      and independently submitted questionnaires.
+    </p>
+  </div>
+</div>
+
+<div class="narrow">
+  <form method="post" action="{{ url_for('admin_new_task') }}"
+        class="panel panel-pad">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <h2>Client details</h2>
+    <div class="form-grid">
+      <label>Organization *
+        <input name="organization" maxlength="180" required
+               value="{{ request.form.get('organization','') }}">
+      </label>
+
+      <label>Client contact name *
+        <input name="client_name" maxlength="150" required
+               value="{{ request.form.get('client_name','') }}">
+      </label>
+
+      <label>Client email *
+        <input name="client_email" type="email" maxlength="250" required
+               value="{{ request.form.get('client_email','') }}">
+      </label>
+
+      <label>Department / role
+        <input name="contact_role" maxlength="140"
+               value="{{ request.form.get('contact_role','') }}">
+      </label>
+    </div>
+
+    <hr>
+    <h2>Assigned questionnaires</h2>
+    <p class="muted">
+      Select one or both modules. The client can submit
+      each questionnaire independently.
+    </p>
+
+    <div class="workspace-module-options">
+      {% if staff_can_technical %}
+      <label class="option-line workspace-module-choice">
+        <input type="checkbox" name="modules" value="technical" checked>
+        <span>NDPA Technical Audit Questionnaire</span>
+      </label>
+      {% endif %}
+
+      {% if staff_can_car %}
+      <label class="option-line workspace-module-choice">
+        <input type="checkbox" name="modules" value="car" checked>
+        <span>NDPC Compliance Audit Returns (CAR)</span>
+      </label>
+      {% endif %}
+    </div>
+
+    <p class="hint">
+      Only the modules your administrator has permitted
+      are available for selection.
+    </p>
+
+    <hr>
+    <h2>Submission deadline</h2>
+
+    <label>Expected submission date *
+      <input name="due_date" type="date" required
+             value="{{ request.form.get('due_date','') }}">
+    </label>
+
+    <p class="hint">
+      The selected date applies to all questionnaires
+      issued in this workspace.
+    </p>
+
+    <div class="form-actions workspace-create-actions">
+      <a href="{{ url_for('admin_dashboard') }}"
+         class="button button-outline">Cancel</a>
+
+      <button name="send_invitation" value="no"
+              class="button button-outline" type="submit">
+        Generate Link
+      </button>
+
+      <button name="send_invitation" value="yes"
+              class="button button-primary" type="submit">
+        Send Email
+      </button>
+    </div>
+
+    <p class="hint">
+      Generate Link creates the workspace without sending an email;
+      Send Email sends the existing single secure link.
+    </p>
+  </form>
+</div>
+{% endblock %}
+

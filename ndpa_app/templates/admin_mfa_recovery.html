@@ -1,0 +1,26 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Save recovery codes · NDPA Technical Audit Portal{% endblock %}
+{% block content %}
+<div class="narrow">
+  <section class="panel panel-pad">
+    <span class="eyebrow">Administrator security</span>
+    <h1>Two-factor authentication is enabled</h1>
+    <div class="notice notice-warning">
+      <strong>Save these recovery codes now.</strong>
+      They will not be displayed again. Each code can be used once if you
+      cannot access your chosen verification method. Store them offline
+      in a secure location, not in the same email inbox used for 2FA.
+    </div>
+    <ul>
+      {% for code in codes %}
+        <li><code>{{ code }}</code></li>
+      {% endfor %}
+    </ul>
+    <a href="{{ url_for('admin_settings') }}#two-factor-auth"
+       class="button button-primary">Return to Settings</a>
+  </section>
+</div>
+{% endblock %}
+

@@ -1,0 +1,19 @@
+/* NDPA staff account deletion confirmation. Project author: Oluwamayowa. */
+.user-delete-panel {
+  margin-top: 24px;
+  border: 1px solid #e6b2b2;
+  border-radius: 12px;
+  background: #fffafa;
+}
+.user-delete-panel h2 { color: #8d2424 !important; }
+.user-delete-panel form { display: grid; gap: 14px; }
+.user-delete-panel label { display: grid; gap: 7px; }
+.user-delete-panel .form-actions { margin-top: 8px; }
+.user-delete-button,
+.user-delete-button:hover,
+.user-delete-button:focus-visible {
+  color: #9c2020 !important;
+  border-color: #b91c1c !important;
+  background: #ffffff !important;
+}
+.user-delete-button:hover { background: #fff1f1 !important; }

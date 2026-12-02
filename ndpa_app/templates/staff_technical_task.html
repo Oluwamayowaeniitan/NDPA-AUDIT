@@ -1,0 +1,35 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Technical Audit · {{ task.organization }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <a href="{{ url_for('admin_task',task_id=task.id) }}" class="backlink">← Client Workspace</a>
+    <span class="eyebrow">Technical Audit / Authorized Staff</span>
+    <h1>{{ task.organization }}</h1>
+    <p class="muted">{{ task.client_name }} · {{ task.client_email }}</p>
+  </div>
+</div>
+<section class="panel panel-pad">
+  <div class="section-bar"><h2>Technical Audit completion</h2><strong>{{ progress.answered }}/{{ progress.total }}</strong></div>
+  <progress max="{{ progress.total or 1 }}" value="{{ progress.answered }}"></progress>
+  <p class="muted">Deadline: {{ task.due_date }} · Status: {{ 'Submitted' if task.status == 'submitted' else 'On Going' }}</p>
+  <p class="hint">Client draft answers and evidence cannot be read until submission.</p>
+</section>
+{% if task.status == 'submitted' %}
+<section class="panel panel-pad">
+  <h2>Submitted Technical Audit</h2>
+  <div class="form-actions">
+    <a href="{{ url_for('admin_download',task_id=task.id,kind='excel') }}" class="button button-outline">Download Excel</a>
+    <a href="{{ url_for('admin_download',task_id=task.id,kind='evidence') }}" class="button button-outline">Evidence ZIP</a>
+  </div>
+  <form method="post" action="{{ url_for('admin_resend',task_id=task.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="button button-outline" type="submit">Resend Technical Audit Email</button>
+  </form>
+
+</section>
+{% endif %}
+{% endblock %}
+

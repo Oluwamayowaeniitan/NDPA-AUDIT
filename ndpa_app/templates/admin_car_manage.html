@@ -1,0 +1,108 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Manage CAR · {{ task.organization }}{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static',filename='workspace_review.css') }}">
+<div class="page-heading">
+  <div>
+    <a class="backlink" href="{{ url_for('admin_task',task_id=task.id) }}">← Client Workspace</a>
+    <span class="eyebrow">Compliance Audit Returns / Assignment #{{ task.id }}</span>
+    <h1>Manage CAR</h1>
+    <p class="muted">{{ task.organization }} · {{ task.client_name }} · {{ task.client_email }}</p>
+  </div>
+  <span class="pill {{ 'pill-success' if submitted else 'pill-progress' }}">{{ 'Submitted' if submitted else 'On Going' }}</span>
+</div>
+
+<section class="panel panel-pad review-screen-panel">
+  <div class="section-bar">
+    <h2>Questionnaire completion</h2>
+    <strong>{{ progress.answered }}/{{ progress.total }} answered</strong>
+  </div>
+  <progress max="{{ progress.total or 1 }}" value="{{ progress.answered }}"></progress>
+  <p class="micro muted">Shared deadline: {{ module.due_date }}{% if submitted and module.submitted_at %} · Submitted: {{ module.submitted_at[:16]|replace('T',' ') }} UTC{% endif %}</p>
+  {% for part in progress.sections %}
+  <div class="section-progress">
+    <div class="section-progress-title"><strong>{{ part.name }}</strong><span class="micro">{{ part.answered }}/{{ part.total }} applicable questions answered</span></div>
+    <progress max="{{ part.total or 1 }}" value="{{ part.answered }}"></progress>
+  </div>
+  {% endfor %}
+</section>
+
+{% if submitted %}
+<section class="panel panel-pad review-screen-panel">
+  <h2>Submitted questionnaire documents</h2>
+  <p class="muted micro">Download the completed CAR questionnaire in Word or PDF format.</p>
+  <div class="form-actions review-download-actions">
+    <a class="button button-outline" href="{{ url_for('admin_car_export',task_id=task.id,kind='word') }}">Download Word</a>
+    <a class="button button-outline" href="{{ url_for('admin_car_export',task_id=task.id,kind='pdf') }}">Download PDF</a>
+  </div>
+</section>
+
+<section class="panel panel-pad review-screen-panel">
+  <h2>Client information</h2>
+  <div class="review-info-grid">
+    <div><span class="micro muted">Organization</span><strong>{{ task.organization }}</strong></div>
+    <div><span class="micro muted">Contact person</span><strong>{{ task.client_name }}</strong></div>
+    <div><span class="micro muted">Contact email</span><strong>{{ task.client_email }}</strong></div>
+    {% for name,key in [
+      ('Address','address'),('Phone','phone'),('Sector','sector'),
+      ('Estimated number of data subjects','data_subjects'),
+      ('DPO name','dpo_name'),('DPO email','dpo_email'),
+      ('DPCO name','dpco_name'),('DPCO email','dpco_email')
+    ] %}
+      <div><span class="micro muted">{{ name }}</span><strong>{{ profile.get(key) or 'Not provided' }}</strong></div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel panel-pad review-screen-panel">
+  <h2>Submitted questions and answers</h2>
+  <p class="muted micro">Expand each section to review the selected answers, factual details and conditional questions.</p>
+  {% for part in sections %}
+  <details class="review-group" {% if loop.first %}open{% endif %}>
+    <summary>{{ part.name }}</summary>
+    {% for q in part.questions %}
+      {% set value = answers.get(q.id) %}
+      {% set skipped = q.gate is defined and answers.get(q.gate.id) not in q.gate.allowed %}
+      <div class="review-answer">
+        <strong>{{ loop.index }}. {{ q.prompt }}</strong>
+        {% if q.reference %}<p class="micro muted">Reference: {{ q.reference }}</p>{% endif %}
+        <div class="answer-line">
+        {% if skipped %}
+          <span class="pill pill-muted">Not applicable — skipped</span>
+        {% elif q.type in ('yesno','single') %}
+          <span class="pill {% if value=='Yes' %}pill-success{% elif value=='No' %}pill-danger{% else %}pill-muted{% endif %}">{{ value or 'Not answered' }}</span>
+        {% elif q.type in ('multi','countries') %}
+          {% if value is sequence and value is not string and value %}
+            {% for choice in value %}<div class="attachment-line">✓ {{ choice }}</div>{% endfor %}
+          {% else %}<span class="pill pill-muted">Not answered</span>{% endif %}
+        {% else %}<p>{{ value or 'Not answered' }}</p>{% endif %}
+        {% if not skipped and q.detail is defined and value==q.detail.when and answers.get(q.id~'__detail') %}
+          <p class="review-note"><strong>{{ q.detail.label }}:</strong> {{ answers.get(q.id~'__detail') }}</p>
+        {% endif %}
+        {% if not skipped and q.fact_options is defined %}
+          {% for position in q.fact_options %}
+            {% set choice = q.options[position] if q.options is defined and position < q.options|length else '' %}
+            {% set fact = answers.get(q.id~'__fact__'~position) %}
+            {% if fact and value is sequence and value is not string and choice in value %}
+              <p class="review-note"><strong>Details for “{{ choice }}”:</strong> {{ fact }}</p>
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </details>
+  {% endfor %}
+</section>
+{% else %}
+<div class="notice notice-info review-screen-panel"><strong>Draft privacy protection:</strong> Only progress and completion counts are visible before the client submits. Draft answers cannot be reviewed or downloaded.</div>
+{% endif %}
+
+{# Administrative actions — reminders, resend, reopen, link, delete — are on the workspace. #}
+<div class="form-actions review-screen-footer">
+  <a class="button button-outline" href="{{ url_for('admin_task',task_id=task.id) }}">← Back to client workspace</a>
+</div>
+{% endblock %}
+

@@ -1,0 +1,84 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}User Management · NDPA Audit Management Portal{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Administrator / Account Management</span>
+    <h1>User Management</h1>
+    <p class="muted">
+      Create administrators and staff users, then assign access
+      to Technical Audit, CAR or both.
+    </p>
+  </div>
+
+  <a class="button button-primary" href="{{ url_for('staff_user_new') }}">
+    + Create User
+  </a>
+</div>
+
+<section class="panel panel-pad">
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Name / Username</th>
+          <th>Role</th>
+          <th>Modules</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for user in users %}
+        <tr>
+          <td>
+            <strong>{{ user.display_name or user.username }}</strong>
+            <span class="table-sub">
+              {{ user.username }}
+              {% if user.email %} · {{ user.email }}{% endif %}
+            </span>
+          </td>
+
+          <td>
+            {{ 'Administrator' if user.role == 'administrator' else 'User' }}
+          </td>
+
+          <td>
+            {% if user.role == 'administrator' %}
+              Both (full access)
+            {% else %}
+              {{ ('Technical Audit' if user.can_technical else '') }}
+              {% if user.can_technical and user.can_car %} · {% endif %}
+              {{ ('CAR' if user.can_car else '') }}
+            {% endif %}
+          </td>
+
+          <td>
+            <span class="pill {{ 'pill-success' if user.is_active else 'pill-muted' }}">
+              {{ 'Active' if user.is_active else 'Disabled' }}
+            </span>
+          </td>
+
+          <td>
+            <a href="{{ url_for('staff_user_edit',user_id=user.admin_id) }}"
+               class="button button-small button-outline">
+              Edit
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="notice notice-info">
+  <strong>Shared assignment register:</strong>
+  Every active staff user can see all clients and assignment statuses,
+  regardless of who created them. Module permissions control which
+  questionnaires a user can manage. Only Administrators can access
+  Settings and account management.
+</div>
+{% endblock %}

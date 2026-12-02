@@ -1,0 +1,30 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Staff Sign In · NDPA Audit Management Portal{% endblock %}
+{% block content %}
+<section class="auth-container">
+  <div class="panel auth-panel">
+    <span class="eyebrow">Secure staff access</span>
+    <h1>Staff sign in</h1>
+    <p class="muted">
+      Administrators and authorized users can access
+      the shared client assignment workspace.
+    </p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Username
+        <input name="username" required autocomplete="username" autofocus>
+      </label>
+      <label>Password
+        <input name="password" type="password" required
+               autocomplete="current-password">
+      </label>
+      <button class="button button-primary wide" type="submit">
+        Sign in
+      </button>
+    </form>
+  </div>
+</section>
+{% endblock %}
+

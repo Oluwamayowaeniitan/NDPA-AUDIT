@@ -1,0 +1,151 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Assignments · NDPA Technical Audit Portal{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Administrator dashboard</span>
+    <h1>Client assignments</h1>
+    <p class="muted">Monitor audit progress. Draft answers and evidence remain private until submitted.</p>
+  </div>
+  <div class="action-dock-buttons">
+    <a class="button button-outline" href="{{ url_for('admin_export_audits') }}">
+      Export audit list (Excel)
+    </a>
+    <a class="button button-primary" href="{{ url_for('admin_new_task') }}">
+      + Generate client link
+    </a>
+  </div>
+</div>
+
+{% if not recipient %}
+<div class="notice notice-warning">
+  <strong>Email notifications are not configured.</strong>
+  Set the recipient and SMTP details in <a href="{{ url_for('admin_settings') }}">Settings</a>.
+</div>
+{% endif %}
+
+{% set counts = namespace(ongoing=0, submitted=0, overdue=0) %}
+{% for item in tasks %}
+  {% set current_state = audit_status(item) %}
+  {% if current_state == 'Submitted' %}
+    {% set counts.submitted = counts.submitted + 1 %}
+  {% elif current_state == 'Overdue' %}
+    {% set counts.overdue = counts.overdue + 1 %}
+  {% else %}
+    {% set counts.ongoing = counts.ongoing + 1 %}
+  {% endif %}
+{% endfor %}
+
+<div class="stat-grid">
+  <div class="stat"><strong>{{ tasks|length }}</strong><span>Total assignments</span></div>
+  <div class="stat"><strong>{{ counts.ongoing }}</strong><span>On Going</span></div>
+  <div class="stat"><strong>{{ counts.submitted }}</strong><span>Submitted</span></div>
+  <div class="stat"><strong>{{ counts.overdue }}</strong><span>Overdue</span></div>
+</div>
+
+<section class="panel panel-pad">
+  <div class="section-bar">
+    <div>
+      <h2>Questionnaires</h2>
+      <p class="muted micro">Select one or more assignments to move them to Deleted Items.</p>
+    </div>
+    <a class="micro" href="{{ url_for('admin_deleted') }}">View Deleted Items</a>
+  </div>
+
+  {% if tasks %}
+  <form id="bulk-delete-form" data-bulk-form method="post"
+        action="{{ url_for('admin_bulk_delete') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-actions">
+      <span class="micro muted" data-selected-count aria-live="polite">0 selected</span>
+      <button class="button button-danger button-small" type="submit"
+              data-bulk-submit disabled>
+        Move selected to Deleted Items
+      </button>
+    </div>
+    <p class="micro muted">
+      Deletion revokes the original client links immediately. Restored assignments
+      need replacement links before clients can access them again.
+      Select at most 100 assignments per operation.
+    </p>
+  </form>
+
+  <div class="table-scroll">
+    <table data-bulk-table="bulk-delete-form">
+      <thead>
+        <tr>
+          <th>
+            <label class="micro" title="Select all assignments shown">
+              <input type="checkbox" data-select-all aria-label="Select all assignments">
+            </label>
+          </th>
+          <th>Organization</th>
+          <th>Contact</th>
+          <th>Progress / checklist status</th>
+          <th>Status</th>
+          <th>Reminder</th>
+          <th>Last activity</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for t in tasks %}
+      {% set prog = progress_map[t.id] %}
+      {% set current_state = audit_status(t) %}
+        <tr>
+          <td>
+            <input type="checkbox" name="task_ids" value="{{ t.id }}"
+                   form="bulk-delete-form" data-select-item
+                   aria-label="Select assignment {{ t.id }} for {{ t.organization }}">
+          </td>
+          <td>
+            <strong>#{{ t.id }} · {{ t.organization }}</strong>
+            <span class="table-sub">Due {{ t.due_date or 'Not specified' }}</span>
+          </td>
+          <td>
+            {{ t.client_name }}
+            <span class="table-sub">{{ t.client_email }}</span>
+          </td>
+          <td>
+            <strong>{{ prog.answered }}/{{ prog.total }}</strong>
+            <progress max="{{ prog.total }}" value="{{ prog.answered }}"></progress>
+            <div class="mini-status-list">
+            {% for sh in prog.sections %}
+              <div>
+                <span>{{ 'Annex A' if sh.key == 'annex' else 'ISMS Clause' }}: {{ sh.answered }}/{{ sh.total }}</span>
+                <span class="status-word status-{{ sh.status|lower|replace(' ', '-') }}">{{ sh.status }}</span>
+              </div>
+            {% endfor %}
+            </div>
+          </td>
+          <td>
+            <span class="pill {% if current_state == 'Submitted' %}pill-success{% elif current_state == 'Overdue' %}pill-danger{% else %}pill-progress{% endif %}">
+              {{ current_state }}
+            </span>
+          </td>
+          <td class="micro">
+            {{ 'Ended' if current_state == 'Submitted' else ('On' if t.reminders_enabled else 'Off') }}
+          </td>
+          <td class="micro">{{ t.updated_at[:16]|replace('T', ' ') }} UTC</td>
+          <td>
+            <a class="button button-small button-outline"
+               href="{{ url_for('admin_task', task_id=t.id) }}">View</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h3>No active assignments</h3>
+    <p>Generate a unique client link to start.</p>
+    <a href="{{ url_for('admin_new_task') }}" class="button button-primary">Generate client link</a>
+  </div>
+  {% endif %}
+</section>
+<script src="{{ url_for('static', filename='bulk_select.js') }}" defer></script>
+{% endblock %}
+

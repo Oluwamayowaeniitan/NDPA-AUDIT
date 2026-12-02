@@ -1,0 +1,598 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}{{ task.organization }} · Client Workspace{% endblock %}
+
+{% block content %}
+<link rel="stylesheet"
+      href="{{ url_for('static',filename='workspace_review.css') }}">
+<link rel="stylesheet"
+      href="{{ url_for('static',filename='workspace_dashboard.css') }}">
+
+<div class="page-heading">
+  <div>
+    <a class="backlink"
+       href="{{ url_for('admin_dashboard') }}">
+      ← All client workspaces
+    </a>
+    <span class="eyebrow">
+      Client Workspace #{{ task.id }}
+    </span>
+    <h1>{{ task.organization }}</h1>
+    <p class="muted">
+      {{ task.client_name }} · {{ task.client_email }}
+      {% if task.contact_role %}
+        · {{ task.contact_role }}
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+{% set assigned = modules|map(attribute='module')|list %}
+{% set can_manage_all = staff_is_admin or (
+    ('technical' not in assigned or staff_can_technical)
+    and ('car' not in assigned or staff_can_car)
+) %}
+{% set today = lagos_today() %}
+{% set correction_due = task.due_date
+    if task.due_date and task.due_date >= today
+    else today %}
+
+<section class="panel panel-pad"
+         id="assigned-questionnaires">
+
+  <h2>Assigned questionnaires</h2>
+
+  <p class="muted">
+    Each questionnaire is tracked independently and may be
+    completed and submitted at a different time.
+  </p>
+
+  <div class="workspace-review-grid">
+
+    {% for m in modules %}
+    {% set allowed = staff_is_admin
+        or (m.module == 'technical' and staff_can_technical)
+        or (m.module == 'car' and staff_can_car) %}
+
+    {% set module_label = m.label|lower|replace(' ', '') %}
+
+    {% set module_status_key = 'submitted'
+        if m.status == 'submitted'
+        else 'overdue'
+        if module_label == 'overdue'
+        else 'ongoing' %}
+
+    <article class="workspace-module-card">
+
+      <div class="workspace-module-head">
+
+        <span class="eyebrow">
+          {{ 'Technical Audit'
+             if m.module == 'technical'
+             else 'Compliance Audit Returns' }}
+        </span>
+
+        <h3>{{ m.name }}</h3>
+
+        <div>
+          <span class="micro muted">
+            Questionnaire status:
+          </span>
+
+          <span class="workspace-status-pill workspace-status-pill--{{ module_status_key }}">
+            {{ 'Submitted'
+               if module_status_key == 'submitted'
+               else 'Overdue'
+               if module_status_key == 'overdue'
+               else 'Ongoing' }}
+          </span>
+        </div>
+
+        {% if m.status == 'submitted' %}
+
+          {% if m.submitted_at is defined and m.submitted_at %}
+          <p class="micro muted">
+            Submitted:
+            {{ m.submitted_at[:16]|replace('T', ' ') }} UTC
+          </p>
+          {% elif m.module == 'technical'
+               and task.submitted_at %}
+          <p class="micro muted">
+            Submitted:
+            {{ task.submitted_at[:16]|replace('T', ' ') }} UTC
+          </p>
+          {% endif %}
+
+        {% endif %}
+
+        <progress max="{{ m.progress.total or 1 }}"
+                  value="{{ m.progress.answered }}">
+        </progress>
+
+        <p class="micro muted">
+          {{ m.progress.answered }}/{{ m.progress.total }}
+          answered · Due {{ m.due_date }}
+        </p>
+
+      </div>
+
+      {% if allowed %}
+      <div class="workspace-module-controls">
+
+        <a class="button button-outline workspace-manage-button"
+           href="{{ url_for('admin_technical_review',task_id=task.id)
+                   if m.module == 'technical'
+                   else url_for('admin_car_manage',task_id=task.id) }}">
+          {{ 'Manage Technical Audit'
+             if m.module == 'technical'
+             else 'Manage CAR' }}
+        </a>
+
+        {% if m.status == 'submitted' %}
+
+        <div class="workspace-action-pair">
+
+          {% if m.module == 'technical' %}
+
+          <a class="button button-outline button-small"
+             href="{{ url_for('admin_download',task_id=task.id,kind='excel') }}">
+            Download Excel
+          </a>
+
+          <a class="button button-outline button-small"
+             href="{{ url_for('admin_download',task_id=task.id,kind='evidence') }}">
+            Evidence ZIP
+          </a>
+
+          {% else %}
+
+          <a class="button button-outline button-small"
+             href="{{ url_for('admin_car_export',task_id=task.id,kind='word') }}">
+            Download Word
+          </a>
+
+          <a class="button button-outline button-small"
+             href="{{ url_for('admin_car_export',task_id=task.id,kind='pdf') }}">
+            Download PDF
+          </a>
+
+          {% endif %}
+        </div>
+
+        <div class="workspace-action-utility">
+          <form method="post"
+                action="{{ url_for('admin_resend',task_id=task.id)
+                          if m.module == 'technical'
+                          else url_for('admin_car_resend',task_id=task.id) }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token }}">
+
+            <button class="button button-outline button-small"
+                    type="submit">
+              {{ 'Resend Technical Audit Email Package'
+                 if m.module == 'technical'
+                 else 'Resend CAR Email Package' }}
+            </button>
+          </form>
+        </div>
+
+        {% if not can_manage_all and task.due_date < today %}
+
+        <p class="notice notice-warning micro">
+          Ask an administrator to extend the shared
+          deadline before reopening.
+        </p>
+
+        {% else %}
+
+        <details class="workspace-reopen-panel">
+
+          <summary class="button button-outline button-small">
+            Reopen {{ 'Technical Audit'
+                    if m.module == 'technical'
+                    else 'CAR' }} for corrections
+          </summary>
+
+          <form method="post"
+                action="{{ url_for('admin_reopen_task',task_id=task.id)
+                          if m.module == 'technical'
+                          else url_for('admin_car_reopen',task_id=task.id) }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token }}">
+
+            <label>
+              Correction instructions
+
+              <textarea name="reason"
+                        rows="3"
+                        minlength="3"
+                        maxlength="1200"
+                        required></textarea>
+            </label>
+
+            {% if can_manage_all %}
+
+            <label>
+              New shared submission deadline
+
+              <input type="date"
+                     name="due_date"
+                     min="{{ today }}"
+                     value="{{ correction_due }}"
+                     required>
+            </label>
+
+            <p class="hint">
+              Changing this date updates the deadline for
+              both questionnaires. Only this questionnaire
+              will be reopened.
+            </p>
+
+            {% else %}
+
+            <input type="hidden"
+                   name="due_date"
+                   value="{{ task.due_date }}">
+
+            <p class="hint">
+              Shared deadline: {{ task.due_date }}.
+              Your account cannot change a deadline
+              affecting another module.
+            </p>
+
+            {% endif %}
+
+            <label class="option-line">
+              <input type="checkbox"
+                     name="notify_client"
+                     checked>
+              <span>Notify Client by Email</span>
+            </label>
+
+            <button class="button button-primary button-small"
+                    type="submit">
+              Confirm Reopening
+            </button>
+          </form>
+        </details>
+
+        {% endif %}
+
+        {% else %}
+
+        <div class="notice">
+          {{ m.correction_note
+             if m.correction_note
+             else 'Questionnaire currently open' }}
+        </div>
+
+        {% endif %}
+
+        <p class="micro muted workspace-delivery-status">
+          Submission email:
+          {{ m.email_status|replace('_',' ') }}
+          {% if m.email_error %}
+            · {{ m.email_error }}
+          {% endif %}
+        </p>
+
+      </div>
+
+      {% else %}
+
+      <div class="notice notice-info">
+        You can view this module's status,
+        but your account cannot manage its
+        responses or documents.
+      </div>
+
+      {% endif %}
+
+    </article>
+    {% endfor %}
+
+  </div>
+</section>
+
+{% set pending = modules
+    |rejectattr('status','equalto','submitted')
+    |list %}
+
+{% set reminder_all_on = pending
+    and pending|selectattr('reminders_enabled')
+    |list|length == pending|length %}
+
+{% set can_reminders = staff_is_admin or (
+    (pending|rejectattr('module','equalto','technical')
+     |list|length == pending|length or staff_can_technical)
+    and
+    (pending|rejectattr('module','equalto','car')
+     |list|length == pending|length or staff_can_car)
+) %}
+
+<section class="panel panel-pad"
+         id="workspace-reminders">
+
+  <h2>Automatic email reminders</h2>
+
+  {% if pending %}
+
+  <p class="muted">
+    One consolidated reminder is sent per client
+    workspace on each scheduled reminder day,
+    while at least one questionnaire remains
+    outstanding and reminders are enabled.
+  </p>
+
+  {% if can_reminders %}
+
+  <form method="post"
+        action="{{ url_for('admin_workspace_reminders',task_id=task.id) }}">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token }}">
+
+    <button class="button {{ 'button-outline'
+                            if reminder_all_on
+                            else 'button-primary' }}"
+            type="submit">
+      Automatic Email Reminder:
+      {{ 'ON' if reminder_all_on else 'OFF' }}
+    </button>
+
+  </form>
+
+  <p class="hint">
+    Click to {{ 'disable' if reminder_all_on else 'enable' }}
+    reminders for all outstanding questionnaires.
+  </p>
+
+  {% else %}
+
+  <p class="notice notice-info">
+    An administrator or a user authorized for all
+    outstanding modules must change the shared reminder setting.
+  </p>
+
+  {% endif %}
+
+  {% else %}
+
+  <p class="muted">
+    All assigned questionnaires are submitted.
+    No automatic reminders will be sent.
+  </p>
+
+  {% endif %}
+</section>
+
+{% if can_manage_all %}
+<section class="panel panel-pad">
+
+  <div class="section-bar">
+    <h2>Secure client link</h2>
+
+    <span class="pill {{ 'pill-muted'
+                        if task.revoked_at
+                        else 'pill-success' }}">
+      {{ 'Revoked' if task.revoked_at else 'Active' }}
+    </span>
+  </div>
+
+  <div class="copy-field">
+
+    <input id="client-link"
+           readonly
+           value="{{ link }}">
+
+    <button class="button button-primary copy-button"
+            type="button"
+            data-copy-target="client-link">
+      Copy Link
+    </button>
+
+  </div>
+
+  <p class="hint">
+    One private link covers all assigned questionnaires.
+    Client email OTP verification remains required.
+  </p>
+</section>
+{% endif %}
+
+<section class="panel panel-pad">
+
+  <h2>Shared submission deadline</h2>
+
+  {% if can_manage_all %}
+
+  <form method="post"
+        action="{{ url_for('admin_workspace_shared_deadline',task_id=task.id) }}"
+        data-shared-deadline-form>
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token }}">
+
+    <label>
+      Expected submission date
+
+      <input type="date"
+             name="due_date"
+             value="{{ task.due_date }}"
+             data-initial-date="{{ task.due_date }}"
+             required>
+    </label>
+
+    <div class="form-actions"
+         id="workspace-deadline-save"
+         hidden>
+
+      <button class="button button-primary button-small"
+              type="submit">
+        Save deadline
+      </button>
+    </div>
+  </form>
+
+  {% else %}
+
+  <p><strong>{{ task.due_date }}</strong></p>
+
+  <p class="hint">
+    Changing the shared deadline requires permission
+    for all assigned modules.
+  </p>
+
+  {% endif %}
+</section>
+
+{% if ('technical' not in assigned and staff_can_technical)
+   or ('car' not in assigned and staff_can_car) %}
+
+<section class="panel panel-pad">
+
+  <h2>Add another questionnaire</h2>
+
+  <p class="muted">
+    Add an authorized module to this client workspace
+    without issuing a second link.
+  </p>
+
+  <form method="post"
+        action="{{ url_for('admin_workspace_modules',task_id=task.id) }}">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token }}">
+
+    {% if 'technical' not in assigned and staff_can_technical %}
+
+    <label class="option-line">
+      <input type="checkbox"
+             name="modules"
+             value="technical">
+      <span>Add NDPA Technical Audit</span>
+    </label>
+
+    <input type="hidden"
+           name="technical_due_date"
+           value="{{ task.due_date }}">
+
+    {% endif %}
+
+    {% if 'car' not in assigned and staff_can_car %}
+
+    <label class="option-line">
+      <input type="checkbox"
+             name="modules"
+             value="car">
+      <span>Add NDPC Compliance Audit Returns</span>
+    </label>
+
+    <input type="hidden"
+           name="car_due_date"
+           value="{{ task.due_date }}">
+
+    {% endif %}
+
+    <label class="option-line">
+      <input type="checkbox"
+             name="notify_client"
+             checked>
+      <span>Notify Client by Email</span>
+    </label>
+
+    <button class="button button-primary"
+            type="submit">
+      Save additional questionnaire
+    </button>
+
+  </form>
+</section>
+{% endif %}
+
+{% if (staff_is_admin or staff_can_car) and revisions %}
+
+<section class="panel panel-pad">
+
+  <h2>CAR revision history</h2>
+
+  {% for revision in revisions %}
+
+  <div class="review-answer">
+
+    <strong>Revision {{ revision.revision }}</strong>
+
+    <p>{{ revision.correction_note }}</p>
+
+    {% if modules
+       |selectattr('module','equalto','car')
+       |selectattr('status','equalto','submitted')
+       |list %}
+
+    <a class="button button-outline button-small"
+       href="{{ url_for('admin_car_revision',
+                        task_id=task.id,
+                        revision=revision.revision,
+                        kind='word') }}">
+      Word
+    </a>
+
+    <a class="button button-outline button-small"
+       href="{{ url_for('admin_car_revision',
+                        task_id=task.id,
+                        revision=revision.revision,
+                        kind='pdf') }}">
+      PDF
+    </a>
+
+    {% else %}
+
+    <p class="micro muted">
+      Previous revisions become downloadable
+      after CAR is resubmitted.
+    </p>
+
+    {% endif %}
+  </div>
+
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if staff_is_admin %}
+<section class="panel panel-pad">
+
+  <h2>Workspace management</h2>
+
+  <form method="post"
+        action="{{ url_for('admin_delete_task',task_id=task.id) }}">
+
+    <input type="hidden"
+           name="csrf_token"
+           value="{{ csrf_token }}">
+
+    <button class="button button-danger button-small"
+            type="submit">
+      Move entire workspace to Deleted Items
+    </button>
+
+  </form>
+</section>
+{% endif %}
+
+<script src="{{ url_for('static',filename='admin.js') }}"
+        defer></script>
+
+<script src="{{ url_for('static',filename='workspace_controls.js',v='20261122-row') }}"
+        defer></script>
+
+{% endblock %}
+

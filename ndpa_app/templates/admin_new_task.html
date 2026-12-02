@@ -1,0 +1,59 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}New client assignment · NDPA Technical Audit Portal{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Administrator / New assignment</span>
+    <h1>Generate a unique client link</h1>
+    <p class="muted">Create an assignment and choose whether to email the client or copy the link manually.</p>
+  </div>
+</div>
+
+<div class="narrow">
+  <form class="panel panel-pad" method="post" action="{{ url_for('admin_new_task') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-grid">
+      <label>Organization name <span class="req">*</span>
+        <input name="organization" maxlength="180" required
+               placeholder="e.g. Counterhouse Consultants"
+               value="{{ request.form.get('organization','') }}">
+      </label>
+      <label>Contact person <span class="req">*</span>
+        <input name="client_name" maxlength="150" required
+               placeholder="Client's contact name"
+               value="{{ request.form.get('client_name','') }}">
+      </label>
+      <label>Contact email <span class="req">*</span>
+        <input type="email" name="client_email" maxlength="250" required
+               placeholder="contact@client.com"
+               value="{{ request.form.get('client_email','') }}">
+      </label>
+      <label>Department / role <span class="muted micro">(optional)</span>
+        <input name="contact_role" maxlength="140"
+               placeholder="e.g. IT Manager"
+               value="{{ request.form.get('contact_role','') }}">
+      </label>
+      <label>Expected submission date <span class="req">*</span>
+        <input type="date" name="due_date" required
+               value="{{ request.form.get('due_date','') }}">
+      </label>
+    </div>
+
+    <div class="form-actions">
+      <a class="button button-outline" href="{{ url_for('admin_dashboard') }}">Cancel</a>
+      <button class="button button-outline" type="submit">Generate Link</button>
+      <button class="button button-primary" type="submit"
+              formaction="{{ url_for('admin_create_and_email_task') }}">
+        Send Email
+      </button>
+    </div>
+    <p class="muted micro">
+      Generate Link creates the assignment without email. Send Email creates it and
+      immediately sends the private link to the contact email above. Both actions
+      display the link afterward so it can also be copied.
+    </p>
+  </form>
+</div>
+{% endblock %}

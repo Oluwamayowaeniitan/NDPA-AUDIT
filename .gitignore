@@ -1,0 +1,43 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+
+# Databases
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+
+# Runtime files
+uploads/
+backups/
+logs/
+instance/
+*.log
+*.bak
+*.backup
+
+# Archives
+*.zip
+*.tar.gz
+
+# Development tools
+.vscode/
+.idea/
+node_modules/

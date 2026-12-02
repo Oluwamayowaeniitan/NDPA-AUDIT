@@ -1,0 +1,255 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}{{ section.name }} · CAR Questionnaire{% endblock %}
+{% block content %}
+
+<div class="page-heading">
+  <div>
+    <a class="backlink"
+       href="{{ url_for('client_car_home',token=token) }}">
+      ← CAR overview
+    </a>
+
+    <span class="eyebrow">NDPC Compliance Audit Returns</span>
+    <h1>{{ section.name }}</h1>
+    <p class="muted">
+      Select the facts applicable to your organization.
+      Changes are saved automatically.
+    </p>
+  </div>
+</div>
+
+<div class="layout-two">
+  <div class="main-column">
+
+    {% if section.key=='part1' %}
+    <section class="panel panel-pad"
+             id="car-profile-section"
+             data-save-url="{{ url_for('client_car_profile',token=token) }}">
+
+      <h2>Organization details</h2>
+      <p class="muted">
+        Complete the opening fields of the CAR questionnaire;
+        these are not evidence uploads.
+      </p>
+
+      <div class="form-grid">
+        <label>Address
+          <input data-profile="address"
+                 value="{{ profile.get('address','') }}">
+        </label>
+
+        <label>Phone
+          <input data-profile="phone"
+                 value="{{ profile.get('phone','') }}">
+        </label>
+
+        <label>Sector
+          <input data-profile="sector"
+                 value="{{ profile.get('sector','') }}">
+        </label>
+
+        <label>Estimated number of data subjects
+          <input data-profile="data_subjects"
+                 type="number"
+                 min="0"
+                 value="{{ profile.get('data_subjects','') }}">
+        </label>
+
+        <label>DPO name
+          <input data-profile="dpo_name"
+                 value="{{ profile.get('dpo_name','') }}">
+        </label>
+
+        <label>DPO email
+          <input data-profile="dpo_email"
+                 type="email"
+                 value="{{ profile.get('dpo_email','') }}">
+        </label>
+
+        <label>DPCO name
+          <input data-profile="dpco_name"
+                 value="{{ profile.get('dpco_name','') }}">
+        </label>
+
+        <label>DPCO email
+          <input data-profile="dpco_email"
+                 type="email"
+                 value="{{ profile.get('dpco_email','') }}">
+        </label>
+      </div>
+
+      <button type="button"
+              class="button button-outline button-small"
+              id="save-car-profile">
+        Save organization details
+      </button>
+    </section>
+    {% endif %}
+
+    <section class="panel panel-pad"
+             id="car-part-form"
+             data-save-url="{{ url_for('client_car_part',token=token,part=section.key) }}">
+
+      <div class="section-bar">
+        <h2>Questions and statements</h2>
+        <span id="car-save-status"
+              class="micro muted"
+              role="status">
+          Ready
+        </span>
+      </div>
+
+      {% for q in section.questions %}
+      <fieldset class="review-answer"
+                data-question="{{ q.id }}"
+                {% if q.gate is defined %}
+                data-gate-id="{{ q.gate.id }}"
+                data-gate-allowed="{{ q.gate.allowed|tojson|forceescape }}"
+                {% endif %}>
+
+        <legend>
+          <strong>{{ loop.index }}. {{ q.prompt }}</strong>
+        </legend>
+
+        {% if q.reference %}
+          <p class="micro muted">
+            Reference: {{ q.reference }}
+          </p>
+        {% endif %}
+
+        {% if q.type=='yesno' %}
+          <div class="form-actions">
+            {% for option in ('Yes','No') %}
+              <label class="radio-pill">
+                <input type="radio"
+                       name="{{ q.id }}"
+                       value="{{ option }}"
+                       {% if answers.get(q.id)==option %}checked{% endif %}>
+                <span>{{ option }}</span>
+              </label>
+            {% endfor %}
+          </div>
+
+        {% elif q.type=='single' %}
+          {% for option in q.options %}
+            <label class="option-line">
+              <input type="radio"
+                     name="{{ q.id }}"
+                     value="{{ option }}"
+                     {% if answers.get(q.id)==option %}checked{% endif %}>
+              {{ option }}
+            </label>
+          {% endfor %}
+
+        {% elif q.type=='multi' %}
+          {% for option in q.options %}
+            <label class="option-line">
+              <input type="checkbox"
+                     name="{{ q.id }}"
+                     value="{{ option }}"
+                     {% if option in answers.get(q.id,[]) %}checked{% endif %}>
+              {{ option }}
+            </label>
+
+            {% if q.fact_options is defined and loop.index0 in q.fact_options %}
+              <label class="micro">
+                Optional factual value / number for selected statement
+                <input data-fact-for="{{ q.id }}"
+                       data-fact-index="{{ loop.index0 }}"
+                       maxlength="120"
+                       value="{{ answers.get(q.id+'__fact__'+loop.index0|string,'') }}">
+              </label>
+            {% endif %}
+          {% endfor %}
+
+        {% elif q.type=='countries' %}
+          <label>
+            Select destination countries (multiple selections allowed)
+
+            <select data-country-select
+                    multiple
+                    size="9"
+                    name="{{ q.id }}">
+              {% for option in countries %}
+                <option value="{{ option }}"
+                        {% if option in answers.get(q.id,[]) %}selected{% endif %}>
+                  {{ option }}
+                </option>
+              {% endfor %}
+            </select>
+          </label>
+        {% endif %}
+
+        {% if q.detail is defined %}
+          <label class="car-detail"
+                 data-parent="{{ q.id }}"
+                 data-when="{{ q.detail.when }}">
+
+            {{ q.detail.label }}
+
+            <input maxlength="180"
+                   data-detail-for="{{ q.id }}"
+                   value="{{ answers.get(q.id+'__detail','') }}">
+          </label>
+        {% endif %}
+      </fieldset>
+      {% endfor %}
+
+      <div class="form-actions">
+        <button type="button"
+                class="button button-outline"
+                id="save-car-now">
+          Save Progress
+        </button>
+
+        {% set ordered_keys = sections|map(attribute='key')|list %}
+        {% set position = ordered_keys.index(section.key) %}
+
+        {% if position + 1 < sections|length %}
+          <a class="button button-primary"
+             data-car-next
+             href="{{ url_for('client_car_part',token=token,part=sections[position + 1].key) }}">
+            Next →
+          </a>
+        {% else %}
+          <a class="button button-primary"
+             data-car-next
+             href="{{ url_for('client_car_review',token=token) }}">
+            Review Responses →
+          </a>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <aside class="side-column">
+    <section class="panel panel-pad">
+      <h2>Your CAR progress</h2>
+
+      <progress max="{{ progress.total or 1 }}"
+                value="{{ progress.answered }}">
+      </progress>
+
+      <p class="micro muted">
+        {{ progress.answered }} / {{ progress.total }} answered
+      </p>
+
+      <hr>
+
+      {% for s in sections %}
+        <p>
+          <a class="micro"
+             href="{{ url_for('client_car_part',token=token,part=s.key) }}">
+            {{ s.name }}
+          </a>
+        </p>
+      {% endfor %}
+    </section>
+  </aside>
+</div>
+
+<script defer src="{{ url_for('static',filename='car_form.js') }}"></script>
+{% endblock %}
+

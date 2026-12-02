@@ -1,0 +1,224 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Settings · NDPA Audit Management Portal{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Administrator / Configuration</span>
+    <h1>Security, email &amp; application settings</h1>
+    <p class="muted">Configure administrator verification, client links and reminders.</p>
+  </div>
+</div>
+<div class="narrow">
+  <section class="panel panel-pad" id="two-factor-auth">
+    <span class="eyebrow">Administrator security</span>
+    <h2>Two-factor authentication (2FA)</h2>
+    <p class="muted">Optional for every administrator, including fresh installations.
+      If enabled, choose an authenticator app or email OTP. Staff sessions expire
+      after 24 hours without activity; this does not change the 10-minute OTP code lifetime.</p>
+
+    {% if mfa_enabled %}
+    <div class="notice notice-info">
+      <strong>2FA enabled:</strong>
+      {{ 'Email OTP' if mfa_method == 'email' else 'Authenticator app' }}.
+      {% if mfa_email %}Verified email: {{ mfa_email }}.{% endif %}
+      Unused recovery codes: {{ mfa_recovery_count }}.
+    </div>
+    <p class="hint">To change the 2FA method, disable the current method with
+      your password and current verification factor, then set up the new method.</p>
+    {% if mfa_method == 'email' %}
+    <form action="{{ url_for('admin_mfa_send_disable_code') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="button button-outline" type="submit">Email a disable-2FA code</button>
+    </form>
+    {% endif %}
+    <form action="{{ url_for('admin_mfa_disable') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Current administrator password
+        <input type="password" name="password" required autocomplete="current-password">
+      </label>
+      <label>{{ 'Email verification code or recovery code' if mfa_method == 'email' else 'Authenticator code or recovery code' }}
+        <input type="text" name="code" required autocomplete="one-time-code">
+      </label>
+      <button class="button button-outline" type="submit">Disable 2FA</button>
+    </form>
+
+    {% elif mfa_pending_method %}
+    <div class="notice notice-warning"><strong>2FA setup is not complete.</strong>
+      Do not share your QR code, manual setup key or email verification code.</div>
+
+    {% if mfa_pending_method == 'totp' %}
+      <h3>Authenticator app setup</h3>
+      <p>Open Google Authenticator, Microsoft Authenticator or another compatible app,
+        choose <strong>Add account → Scan QR code</strong>, then scan this code.</p>
+      <div style="max-width:270px; margin:14px 0; padding:12px; background:white; border-radius:12px;">
+        <img src="{{ url_for('admin_mfa_qr') }}" alt="Authenticator setup QR code"
+             width="240" height="240" style="width:100%; height:auto;">
+      </div>
+      <p class="hint">Alternatively, choose manual setup in your app. Use this key:</p>
+      <p><code style="overflow-wrap:anywhere;">{{ mfa_setup_secret }}</code></p>
+      <p class="micro muted">Time-based · six digits · 30-second period.</p>
+      {% if mfa_pending_email %}
+        <p>Recovery contact: <strong>{{ mfa_pending_email }}</strong>
+          — {{ 'verified' if mfa_pending_verified else 'not yet verified' }}.</p>
+      {% endif %}
+    {% else %}
+      <h3>Email OTP setup</h3>
+      <p>Verification codes will be sent to <strong>{{ mfa_pending_email }}</strong>
+        after successful password login.</p>
+    {% endif %}
+
+    {% if mfa_pending_email and not mfa_pending_verified %}
+      <form action="{{ url_for('admin_mfa_verify_setup_email') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Verify the selected email address with the six-digit code we sent
+          <input name="code" inputmode="numeric" pattern="[0-9]{6}" minlength="6"
+                 maxlength="6" autocomplete="one-time-code" required>
+        </label>
+        <button class="button button-primary" type="submit">Verify email address</button>
+      </form>
+      <form action="{{ url_for('admin_mfa_resend_setup_email') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="button button-outline" type="submit">Resend email code</button>
+      </form>
+    {% elif mfa_pending_method == 'totp' %}
+      <form action="{{ url_for('admin_mfa_enable') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Enter the six-digit code from your authenticator app
+          <input name="code" inputmode="numeric" pattern="[0-9]{6}" minlength="6"
+                 maxlength="6" autocomplete="one-time-code" required>
+        </label>
+        <button class="button button-primary" type="submit">Confirm and enable 2FA</button>
+      </form>
+    {% endif %}
+    <form action="{{ url_for('admin_mfa_cancel') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="button button-outline" type="submit">Cancel setup</button>
+    </form>
+
+    {% else %}
+    <div class="notice"><strong>2FA is off.</strong> Select the method you prefer.</div>
+    <form action="{{ url_for('admin_mfa_start') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="mfa-method">Verification method</label>
+      <select id="mfa-method" name="method" required>
+        <option value="totp">Authenticator app — scan QR code</option>
+        <option value="email">Email OTP — receive a code by email</option>
+      </select>
+
+      <div id="mfa-email-field" hidden>
+        <label for="mfa-verification-email">Verification email address</label>
+        <input id="mfa-verification-email" name="verification_email"
+               type="email" autocomplete="email" maxlength="254"
+               placeholder="admin@yourcompany.com" disabled>
+        <p class="hint">Required only for Email OTP. A code will be sent to this address
+          to confirm that you control it before email 2FA is activated.</p>
+      </div>
+
+      <label>Confirm current administrator password
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button class="button button-primary" type="submit">Continue 2FA setup</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="panel panel-pad">
+    <form method="post" action="{{ url_for('admin_settings') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <h2>Client link settings</h2>
+      <label>Public base URL
+        <input type="url" name="public_base_url" value="{{ settings.public_base_url }}"
+               placeholder="https://audit.example.com">
+      </label>
+      <p class="hint">Use your externally accessible HTTPS URL before inviting clients.</p>
+      <hr>
+      <h2>Submission &amp; reply addresses</h2>
+      <label>General test email recipient (legacy fallback)
+        <input type="email" name="notification_email" value="{{ settings.notification_email }}">
+      </label>
+      <label>Reply-To email address
+        <input type="email" name="reply_to_email" value="{{ settings.reply_to_email }}">
+      </label>
+      <label>SMTP sender email address
+        <input type="email" name="smtp_sender" value="{{ settings.smtp_sender }}">
+      </label>
+      <hr>
+      <h2>Outgoing SMTP server</h2>
+      <div class="form-grid">
+        <label>SMTP hostname
+          <input name="smtp_host" value="{{ settings.smtp_host }}">
+        </label>
+        <label>SMTP port
+          <input type="number" min="1" max="65535" name="smtp_port" value="{{ settings.smtp_port }}">
+        </label>
+        <label>SMTP username
+          <input name="smtp_username" value="{{ settings.smtp_username }}" autocomplete="off">
+        </label>
+        <label>SMTP password
+          <input type="password" name="smtp_password" autocomplete="new-password"
+                 placeholder="{{ 'Saved — leave blank to keep' if has_password else 'Enter SMTP password' }}">
+        </label>
+        <label>Connection security
+          <select name="smtp_security">
+            <option value="starttls" {% if settings.smtp_security == 'starttls' %}selected{% endif %}>STARTTLS (port 587)</option>
+            <option value="ssl" {% if settings.smtp_security == 'ssl' %}selected{% endif %}>SSL/TLS (port 465)</option>
+            <option value="none" {% if settings.smtp_security == 'none' %}selected{% endif %}>No TLS (trusted SMTP only)</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint">Leave SMTP password blank to retain the current encrypted credential.</p>
+      <div class="form-actions"><button class="button button-primary" type="submit">Save email settings</button></div>
+    </form>
+  </section>
+
+
+  <section class="panel panel-pad" id="submission-emails">
+    <span class="eyebrow">Submission notifications</span>
+    <h2>Questionnaire submission recipients</h2>
+    <p class="muted">Each questionnaire sends its completed documents to its own configured recipient as soon as that questionnaire is submitted.</p>
+    <form method="post" action="{{ url_for('admin_module_settings') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Technical Audit recipient email
+        <input type="email" name="technical_notification_email" value="{{ module_technical_email }}" required autocomplete="email">
+      </label>
+      <p class="hint">Receives the Technical Audit Excel questionnaire and evidence ZIP.</p>
+      <label>CAR recipient email
+        <input type="email" name="car_notification_email" value="{{ module_car_email }}" required autocomplete="email">
+      </label>
+      <p class="hint">Receives the completed CAR Word and PDF files. Both fields may contain the same email address.</p>
+      <div class="form-actions">
+        <button class="button button-primary" type="submit">Save submission recipients</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel panel-pad" id="reminder-schedule">
+    <span class="eyebrow">Lagos / West Africa Time (UTC+1)</span>
+    <h2>Automatic email reminder schedule</h2>
+    <p class="muted">Reminders start the day after assignment creation or reopening.</p>
+    <form method="post" action="{{ url_for('admin_save_reminder_time') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Daily send time (Lagos / WAT)
+        <input name="reminder_time" type="time" step="60" value="{{ reminder_time }}" required>
+      </label>
+      <button type="submit" class="button button-primary">Save reminder time</button>
+    </form>
+  </section>
+
+  <section class="panel panel-pad">
+    <h2>Test email delivery</h2>
+    <p class="muted">Send a test email to the configured notification recipient.</p>
+    <form action="{{ url_for('admin_test_email') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="button button-outline">Send test email</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+{% block extras %}
+  {{ super() }}
+  <script src="{{ url_for('static', filename='admin_mfa_settings.js') }}" defer></script>
+{% endblock %}
+

@@ -1,0 +1,35 @@
+/* Project author: Oluwamayowa */
+
+/* Consistent module action cards on the parent workspace and read-only reviews. */
+.workspace-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:stretch;margin-top:16px}
+.workspace-module-card{border:1px solid #d6e5f4;border-radius:16px;background:#fff;padding:28px;min-width:0;display:flex;flex-direction:column;gap:20px}
+.workspace-module-head{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.workspace-module-head h3{margin:0;overflow-wrap:anywhere}
+.workspace-module-head progress{display:block;width:100%;margin-top:3px}
+.workspace-module-head p{margin:0}
+.workspace-module-controls{display:flex;flex-direction:column;gap:12px;flex:1}
+.workspace-module-controls .button{box-sizing:border-box;max-width:100%;white-space:normal;text-align:center;justify-content:center;overflow-wrap:anywhere}
+.workspace-manage-button{display:flex;align-items:center;justify-content:center;min-height:42px;width:100%}
+.workspace-action-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.workspace-action-pair .button{display:flex;align-items:center;justify-content:center;min-height:40px;width:100%}
+.workspace-action-utility form{margin:0}
+.workspace-action-utility .button{display:block;width:100%;min-height:40px}
+.workspace-reopen-panel{min-width:0}
+.workspace-reopen-panel summary{list-style:none;display:flex;align-items:center;justify-content:center;min-height:40px;cursor:pointer;width:100%}
+.workspace-reopen-panel summary::-webkit-details-marker{display:none}
+.workspace-reopen-panel summary:before{content:'▸';margin-right:8px}
+.workspace-reopen-panel[open] summary:before{content:'▾'}
+.workspace-reopen-panel[open] form{border:1px solid #d6e5f4;border-radius:12px;padding:15px;margin-top:12px;display:grid;gap:10px}
+.workspace-reopen-panel form label{min-width:0}
+.workspace-reopen-panel form .button{width:100%}
+.workspace-delivery-status{margin-top:auto;padding-top:4px;overflow-wrap:anywhere}
+.review-screen-panel{margin-bottom:20px}
+.review-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.review-info-grid>div{padding:13px 15px;background:#f6faff;border:1px solid #e0eaf6;border-radius:10px;min-width:0;overflow-wrap:anywhere}
+.review-info-grid>div span{display:block;margin-bottom:4px}
+.review-info-grid>div strong{display:block;font-size:.92rem}
+.review-note{margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.review-download-actions{display:flex;flex-wrap:wrap;gap:10px}
+.review-screen-footer{margin-bottom:24px}
+@media(max-width:850px){.workspace-review-grid{grid-template-columns:1fr}.workspace-module-card{padding:20px}}
+@media(max-width:560px){.workspace-action-pair,.review-info-grid{grid-template-columns:1fr}.workspace-module-card{padding:16px}}

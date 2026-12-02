@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{# Project author: Oluwamayowa #}
+{% block title %}Appearance · NDPA Audit Management Portal{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <a class="backlink" href="{{ url_for('admin_settings') }}">← Settings</a>
+    <span class="eyebrow">Administrator / Settings</span>
+    <h1>Appearance</h1>
+    <p class="muted">Configure the shared visual identity for staff and client portals.</p>
+  </div>
+</div>
+<div class="layout-two">
+  <div class="main-column">
+    <section class="panel panel-pad">
+      <h2>Company identity</h2>
+      <p class="muted">The name shown beside your logo and on client invitations, reminders and verification emails.</p>
+      <form method="post" action="{{ url_for('branding_settings') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="save_company_name">
+        <label>Company name
+          <input type="text" name="company_name" minlength="2" maxlength="100"
+                 required value="{{ branding_company_name }}" autocomplete="organization">
+        </label>
+        <button class="button button-primary" type="submit">Save company name</button>
+      </form>
+    </section>
+    <section class="panel panel-pad">
+      <h2>Portal logo</h2>
+      <p class="muted">Upload a PNG, JPG or WebP logo, up to 3 MB. The logo will appear on staff pages, client identity verification, and every questionnaire.</p>
+      <div class="notice notice-info branding-preview">
+        <img src="{{ branding_logo_url }}" alt="Current portal logo" class="branding-preview-img">
+        <div><strong>{{ 'Custom logo' if logo_is_custom else 'Default logo' }}</strong><p class="micro muted">Current logo across the portal</p></div>
+      </div>
+      <form method="post" action="{{ url_for('branding_settings') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="upload_logo">
+        <label>Choose a logo image <input type="file" name="logo" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" required></label>
+        <p class="hint">Your original logo remains available as the default. Uploaded images are validated, converted to PNG and stripped of embedded metadata.</p>
+        <button class="button button-primary" type="submit">Upload and apply logo</button>
+      </form>
+      {% if logo_is_custom %}
+      <form method="post" action="{{ url_for('branding_settings') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="reset_logo">
+        <button class="button button-outline" type="submit">Restore default logo</button>
+      </form>
+      {% endif %}
+    </section>
+    <section class="panel panel-pad">
+      <h2>Choose a portal theme</h2>
+      <p class="muted">Choose any preset below. Clicking a theme applies its colors immediately across the administrator, staff, OTP verification and client questionnaire pages.</p>
+      <link rel="stylesheet" href="{{ url_for('static', filename='appearance_presets.css') }}">
+      {% if selected_key %}
+        <p class="micro muted">Current theme: <strong>{{ selected_name }}</strong></p>
+      {% else %}
+        <p class="micro muted">Current theme: <strong>Previously selected custom color</strong>. Choose any preset to replace it.</p>
+      {% endif %}
+      <div class="appearance-preset-grid" aria-label="Available theme colors">
+        {% for key, label, colour in presets %}
+          <form method="post" action="{{ url_for('branding_settings') }}" class="appearance-preset-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="save_preset">
+            <input type="hidden" name="preset" value="{{ key }}">
+            <button type="submit" class="appearance-preset {% if selected_key == key %}is-selected{% endif %}" aria-label="Apply {{ label }} theme" aria-pressed="{{ 'true' if selected_key == key else 'false' }}">
+              <span class="appearance-swatch appearance-swatch--{{ key }}" aria-hidden="true"></span>
+              <span class="appearance-preset-label">{{ label }}</span>
+              {% if selected_key == key %}<span class="appearance-selected" aria-hidden="true">✓ Active</span>{% endif %}
+            </button>
+          </form>
+        {% endfor %}
+      </div>
+      <form method="post" action="{{ url_for('branding_settings') }}" class="appearance-reset-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="reset_colour">
+        <button class="button button-outline" type="submit">Restore default blue theme</button>
+      </form>
+      <p class="hint">Status colors retain their meaning: Submitted stays green and Overdue stays red.</p>
+    </section>
+  </div>
+  <aside class="side-column">
+    <section class="panel panel-pad">
+      <h2>Branding scope</h2>
+      <p class="muted">The company name, logo and theme are global for this portal and automatically apply to:</p>
+      <ul>
+        <li>Staff and administrator pages</li>
+        <li>Client OTP and email-verification screens</li>
+        <li>Client dashboards</li>
+        <li>Technical Audit questionnaires</li>
+        <li>CAR questionnaires</li>
+        <li>Submission confirmation pages</li>
+      </ul>
+      <p class="hint">Branding is saved to the portal's persistent data directory and is not removed by a normal source-code upgrade.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

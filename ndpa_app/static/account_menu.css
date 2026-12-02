@@ -1,0 +1,26 @@
+/* Project author: Oluwamayowa */
+
+/* Account menu for administrator and client navigation. */
+.account-menu{position:relative;display:inline-flex;align-items:center;margin-left:4px;z-index:40}
+.account-menu summary{list-style:none;display:flex;align-items:center;justify-content:center;border-radius:50%;width:38px;height:38px;border:1px solid #c3d8ed;background:#e8f3ff;color:#174977;cursor:pointer;font-size:19px;line-height:1}
+.account-menu summary::-webkit-details-marker{display:none}
+.account-menu summary:hover,.account-menu[open] summary{background:#d5e9ff;border-color:#74a8d8}
+.account-menu summary:focus-visible{outline:3px solid #8bbcf1;outline-offset:2px}
+.account-menu-panel{position:absolute;top:calc(100% + 10px);right:0;width:185px;padding:10px;background:#fff;border:1px solid #d7e5f4;border-radius:12px;box-shadow:0 12px 30px rgba(16,51,90,.18);z-index:100}
+.account-menu-heading{display:block;margin:4px 6px 10px;font-size:12px;color:#60758e;font-weight:600}
+.account-menu-panel form{margin:0}
+.account-logout{display:block;width:100%;border:0;border-radius:8px;background:#eaf3fd;color:#174977;font:inherit;font-size:14px;font-weight:600;padding:10px 12px;text-align:left;cursor:pointer}
+.account-logout:hover{background:#dcecff}
+@media(max-width:740px){.account-menu-panel{right:0}}
+
+/* Administrator-only shortcuts inside the avatar menu. */
+.account-menu-panel{box-sizing:border-box;min-width:205px;}
+.account-menu-panel .account-menu-link,
+.account-menu-panel .account-logout{box-sizing:border-box;display:block;width:100%;border:0;border-radius:8px;padding:10px 12px;font:inherit;font-size:14px;font-weight:600;text-align:left;text-decoration:none;line-height:1.35;cursor:pointer;color:#174977;background:#eaf3fd;}
+.account-menu-panel .account-menu-link{margin-bottom:5px;}
+.account-menu-panel .account-menu-link:hover,
+.account-menu-panel .account-logout:hover{background:#dcecff;color:#10395e;}
+.account-menu-panel .account-menu-link:focus-visible,
+.account-menu-panel .account-logout:focus-visible{outline:3px solid #8bbcf1;outline-offset:1px;}
+.account-menu-divider{height:1px;margin:9px 3px;background:#d7e5f4;}
+

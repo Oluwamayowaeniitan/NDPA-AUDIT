@@ -1,0 +1,133 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Manage CAR questions and sections · NDPA Audit Management Portal{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <a class="backlink" href="{{ url_for('admin_new_question') }}">← Questions</a>
+    <span class="eyebrow">Compliance Audit Returns / Questionnaire editor</span>
+    <h1>Create or edit CAR questions and sections</h1>
+    <p class="muted">Add new sections and questions or revise existing questions. Changes apply only to future assignments.</p>
+  </div>
+</div>
+
+<div class="layout-two">
+  <div class="main-column">
+    <section class="panel panel-pad" id="create-car-question">
+      <div class="section-bar">
+        <h2>{{ 'Edit existing CAR question' if selected else 'Create a new CAR question' }}</h2>
+        {% if selected %}
+          <a class="button button-outline button-small" href="{{ url_for('admin_car_questions') }}#create-car-question">+ New Question</a>
+        {% endif %}
+      </div>
+      <p class="muted">
+        {% if selected %}You are editing question {{ selected.id }}. Its assigned-client versions are preserved.
+        {% else %}Choose a section, enter the question, and select the expected answer format.{% endif %}
+      </p>
+      <form method="post" action="{{ url_for('admin_car_questions') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="{{ 'edit' if selected else 'create' }}">
+        {% if selected %}<input type="hidden" name="question_id" value="{{ selected.id }}">{% endif %}
+
+        {% if selected %}
+          {% for part in sections %}
+            {% if selected in part.questions %}
+            <label>Questionnaire section
+              <input type="text" value="{{ part.name }}" readonly>
+              <input type="hidden" name="part" value="{{ part.key }}">
+            </label>
+            {% endif %}
+          {% endfor %}
+        {% else %}
+          <label>Questionnaire section *
+            <select name="part" required>
+              {% for part in sections %}
+                <option value="{{ part.key }}" {% if request.args.get('new_part') == part.key %}selected{% endif %}>{{ part.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        {% endif %}
+
+        <label>Question text *
+          <textarea name="prompt" rows="5" maxlength="2400" required>{{ selected.prompt if selected else '' }}</textarea>
+        </label>
+        <label>NDPA / GAID reference (optional)
+          <input name="reference" maxlength="240" value="{{ selected.reference if selected else '' }}">
+        </label>
+        <label>Answer format *
+          {% if selected %}
+            <input type="hidden" name="type" value="{{ selected.type }}">
+            <input type="text" readonly value="{{ {'yesno':'Yes / No','single':'Single choice','multi':'Multiple selections','countries':'Country selector'}.get(selected.type,selected.type) }}">
+            <span class="hint">An existing question's answer format remains unchanged. Create a new question to use a different format.</span>
+          {% else %}
+            <select name="type" required>
+              <option value="yesno">Yes / No</option>
+              <option value="single">Single choice (radio buttons)</option>
+              <option value="multi">Multiple selections (checkboxes)</option>
+              <option value="countries">Country selector</option>
+            </select>
+          {% endif %}
+        </label>
+        <label>Answer choices (one per line)
+          <textarea name="options" rows="8" placeholder="Choice one&#10;Choice two">{{ selected.options|join('\n') if selected and selected.options is defined else '' }}</textarea>
+        </label>
+        <p class="hint">Provide two or more options for Single Choice or Multiple Selections. Leave the options blank for Yes / No or Country Selector.</p>
+        {% if selected and selected.gate is defined %}
+          <div class="notice notice-info">The existing conditional display rules for this question will be preserved.</div>
+        {% endif %}
+        <div class="form-actions">
+          <button class="button button-primary" type="submit">{{ 'Save question changes' if selected else 'Create Question' }}</button>
+          {% if selected %}<a class="button button-outline" href="{{ url_for('admin_car_questions') }}#create-car-question">Cancel editing</a>{% endif %}
+        </div>
+      </form>
+    </section>
+
+    <section class="panel panel-pad" id="create-car-section">
+      <span class="eyebrow">Add an additional section</span>
+      <h2>Create a new CAR section</h2>
+      <p class="muted">The new section will appear after the existing sections in future CAR assignments. Once created, add questions to it above.</p>
+      <form action="{{ url_for('admin_car_create_section') }}" method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>New section name *
+          <input type="text" name="section_name" minlength="3" maxlength="180" required placeholder="For example: Data Retention and Disposal">
+        </label>
+        <button class="button button-primary" type="submit">Create Section</button>
+      </form>
+    </section>
+  </div>
+
+  <aside class="side-column">
+    <section class="panel panel-pad">
+      <h2>Existing CAR questions</h2>
+      <label>Select a question to edit
+        <select data-question-picker>
+          <option value="">Select a question</option>
+          {% for item in questions %}
+          <option value="{{ url_for('admin_car_questions',question_id=item.id) }}" {% if selected and selected.id == item.id %}selected{% endif %}>{{ item.id }} — {{ item.prompt[:100] }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <a class="button button-outline button-small" href="{{ url_for('admin_car_questions') }}#create-car-question">+ Create New Question</a>
+    </section>
+
+    <section class="panel panel-pad">
+      <h2>CAR sections</h2>
+      {% for part in sections %}
+        <div class="section-progress">
+          <strong>{{ part.name }}</strong>
+          <p class="micro muted">{{ part.questions|length }} question(s)</p>
+        </div>
+      {% endfor %}
+      <a class="button button-outline button-small" href="#create-car-section">+ Add New Section</a>
+    </section>
+
+    <div class="notice notice-info">
+      <strong>Existing assignments are protected.</strong>
+      New sections and questions belong to the template used for future client assignments; current saved answers and submitted documents remain unchanged.
+    </div>
+  </aside>
+</div>
+<script src="{{ url_for('static',filename='admin_question_picker.js') }}" defer></script>
+{% endblock %}
+

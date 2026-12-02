@@ -1,0 +1,129 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Client link security · NDPA Technical Audit Portal{% endblock %}
+{% block content %}
+
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Administrator / Link security</span>
+    <h1>Client link security</h1>
+
+    <p class="muted">
+      Revoke submitted assignments' private links.
+      A reminder appears after 72 hours if a submitted
+      link remains active.
+    </p>
+  </div>
+</div>
+
+<section class="panel panel-pad">
+  {% if tasks %}
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Assignment</th>
+          <th>Submission</th>
+          <th>Link status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for task in tasks %}
+        <tr>
+          <td>
+            <strong>
+              #{{ task.id }} · {{ task.organization }}
+            </strong>
+            <span class="table-sub">
+              {{ task.client_email }}
+            </span>
+          </td>
+
+          <td>
+            {{ task.submitted_at[:16]|replace('T', ' ') if task.submitted_at else 'Not submitted' }}
+          </td>
+
+          <td>
+            {% if task.revoked_at %}
+            <span class="pill pill-muted">
+              Revoked
+            </span>
+
+            {% elif due_for_revocation(task) %}
+            <span class="pill pill-danger">
+              72-hour reminder
+            </span>
+
+            {% else %}
+            <span class="pill pill-progress">
+              Active
+            </span>
+            {% endif %}
+          </td>
+
+          <td>
+            {% if task.status == 'submitted' and not task.revoked_at %}
+
+            <form method="post"
+                  action="{{ url_for('admin_revoke_link', task_id=task.id) }}">
+
+              <input type="hidden"
+                     name="csrf_token"
+                     value="{{ csrf_token }}">
+
+              <button type="submit"
+                      class="button button-danger button-small">
+                Revoke link
+              </button>
+            </form>
+
+            {% elif task.status == 'draft' and task.revoked_at %}
+
+            <form method="post"
+                  action="{{ url_for('admin_rotate_link', task_id=task.id) }}">
+
+              <input type="hidden"
+                     name="csrf_token"
+                     value="{{ csrf_token }}">
+
+              <button type="submit"
+                      class="button button-outline button-small">
+                Generate replacement link
+              </button>
+            </form>
+
+            {% else %}
+
+            <a class="button button-outline button-small"
+               href="{{ url_for('admin_task', task_id=task.id) }}">
+              View
+            </a>
+
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% else %}
+  <div class="empty-state">
+    No active assignments.
+  </div>
+  {% endif %}
+</section>
+
+<p class="muted micro">
+  Revocation is immediate and invalidates all previously
+  verified client sessions for that link.
+
+  If a revoked assignment is later reopened, generate a
+  replacement link to grant access again. Audit answers
+  and evidence are preserved.
+</p>
+
+{% endblock %}

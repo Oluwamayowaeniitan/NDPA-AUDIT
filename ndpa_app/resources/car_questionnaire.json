@@ -1,0 +1,822 @@
+{
+  "module": "car",
+  "title": "NDPC Compliance Audit Returns (CAR)",
+  "source": "NDPC Compliance Audit Returns - Schedule 2",
+  "profile_fields": [
+    {
+      "id": "address",
+      "label": "Address",
+      "type": "text"
+    },
+    {
+      "id": "phone",
+      "label": "Phone number",
+      "type": "text"
+    },
+    {
+      "id": "sector",
+      "label": "Sector",
+      "type": "text"
+    },
+    {
+      "id": "dpo_name",
+      "label": "DPO’s Name",
+      "type": "text"
+    },
+    {
+      "id": "dpo_email",
+      "label": "DPO’s Email",
+      "type": "email"
+    },
+    {
+      "id": "dpco_name",
+      "label": "DPCO’s Name",
+      "type": "text"
+    },
+    {
+      "id": "dpco_email",
+      "label": "DPCO’s Email",
+      "type": "email"
+    },
+    {
+      "id": "data_subjects",
+      "label": "Estimated Number of Data Subjects",
+      "type": "number"
+    }
+  ],
+  "sections": [
+    {
+      "key": "part1",
+      "name": "Part 1: People and Process (Governance)",
+      "questions": [
+        {
+          "id": "P1-A-01",
+          "prompt": "Is the organisation currently registered with the NDPC for data processing?",
+          "type": "yesno",
+          "reference": "S.44- 45 Art. 9",
+          "detail": {
+            "label": "NDPC registration number",
+            "when": "Yes",
+            "type": "text"
+          }
+        },
+        {
+          "id": "P1-A-02",
+          "prompt": "Is there a designated Data Protection Officer (DPO) for the organisation?",
+          "type": "yesno",
+          "reference": "S.32 Art. 11"
+        },
+        {
+          "id": "P1-A-03",
+          "prompt": "Is the DPO a member of staff or a consultant?",
+          "type": "single",
+          "reference": "S.32",
+          "options": [
+            "Member of staff",
+            "Consultant"
+          ]
+        },
+        {
+          "id": "P1-A-04",
+          "prompt": "Is the DPO trained in data privacy and protection?",
+          "type": "yesno",
+          "reference": "S.32 Art. 12(2) (c)"
+        },
+        {
+          "id": "P1-A-05",
+          "prompt": "Is the DPO certified by duly accredited certification body for data protection?",
+          "type": "yesno",
+          "reference": "S.32 Art 14",
+          "detail": {
+            "label": "Accreditation number",
+            "when": "Yes",
+            "type": "text"
+          }
+        },
+        {
+          "id": "P1-A-06",
+          "prompt": "Is the DPO participating in Continuous Professional Development training?",
+          "type": "yesno",
+          "reference": "S.32 Art. 12"
+        },
+        {
+          "id": "P1-A-07",
+          "prompt": "Did the DPO obtain the required Continuous Professional Development Credit within 12 months?",
+          "type": "yesno",
+          "reference": "S.32",
+          "detail": {
+            "label": "Continuous Professional Development Credit",
+            "when": "Yes",
+            "type": "text"
+          }
+        },
+        {
+          "id": "P1-A-08",
+          "prompt": "Does the organisation have a schedule for capacity building on data protection for all employees and persons engaged to work on their premises or engage with their data subjects?",
+          "type": "yesno",
+          "reference": "S.24 (2)(3) Art. 30"
+        },
+        {
+          "id": "P1-A-09",
+          "prompt": "Does the organisation carry out the training as provided in the schedule?",
+          "type": "yesno",
+          "reference": "S.24 (2)(3) Art. 30"
+        },
+        {
+          "id": "P1-A-10",
+          "prompt": "Does the organisation have a Basic Privacy Checklist (BPC) of “Dos and Don’ts” on data privacy provided for all persons working for or with the organisation as prescribed under Article 31(7) of the NDP Act- GAID?",
+          "type": "yesno",
+          "reference": "S.24 (2)(3) Art.30 (7)"
+        },
+        {
+          "id": "P1-A-11",
+          "prompt": "Is the Basic Privacy Checklist part of the annexure to the organisation’s NDP Act CAR as prescribed under the NDP Act GAID?",
+          "type": "yesno",
+          "reference": "S.24 (2)(3) S.39 S.6(e) Art. 30(7)"
+        },
+        {
+          "id": "P1-A-12",
+          "prompt": "Select the facts that describe the organisation’s data protection practices.",
+          "type": "multi",
+          "reference": "S.24",
+          "options": [
+            "The organisation has a written schedule it follows for the general review of all of its data processing platforms and practices.",
+            "Only a certain category of data processing in the organisation has a schedule; and the organisation follows this schedule.",
+            "Procedures in the organisation ensure that data subject’s rights are safeguarded in line with the NDP Act.",
+            "At least one procedure in the organisation may not safeguard data subject’s rights",
+            "The organisation has a procedure for ensuring that it obtains informed consent of the data subject in line with the NDP Act.",
+            "The process for obtaining informed consent needs more improvement.",
+            "In the event of offering services to children and persons without legal capacity, appropriate safeguards have been put in place to obtain approval from concerned parents or guardians. Other measures required ethically and legally are implemented.",
+            "In the event of offering services to children and persons without legal capacity, there is little or no evidence that appropriate safeguards have been put in place to obtain approval from concerned parents or guardians. Other measures required ethically and legally are yet to be implemented or are still being developed.",
+            "The organisation has a written policy for routine checks on compliance practices which may be carried out without notice to employees.",
+            "The organisation does not have a written policy for routine checks on compliance practices which may be carried out without notice to employees.",
+            "The organisation carries out routine checks on compliance practices which may be carried out without notice to employees.",
+            "The organization relies on data pseudonymisation, anonymisation and encryption methods to reduce exposure of personal data.",
+            "The organisation has no implemented data pseudonymisation, anonymisation or encryption methods to reduce exposure of personal data.",
+            "The organisation checks for data protection compliance when procuring new software for data collection purposes."
+          ]
+        },
+        {
+          "id": "P1-B",
+          "prompt": "Select the facts describing alignment with principles of data protection.",
+          "type": "multi",
+          "reference": "S.24",
+          "options": [
+            "Data processing in the organisation is fair, lawful and transparent.",
+            "It specifically makes sure that the processing does not override the interests of the data subjects.",
+            "It is not in violation of any law or public policy in Nigeria; it is reasonable, based on mode of communication and direct engagement (in major indigenous languages and in info-graphics) to state that the data subject is fully aware of at least some of the major data processing in the organisation.",
+            "Data subjects are aware of at least some of the major data processing activities in the organisation.",
+            "The processing in all circumstances is limited to the purpose for which the personal data was/will be collected. Specific and observable efforts have been made to ensure that the data being processed is minimal, adequate and relevant to what is actually needed.",
+            "Specific and observable efforts have been made to ensure that personal data is not stored longer than the period of usefulness in relation to its lawful purpose and it is appropriately deleted or irreversibly de-identified to guarantee the privacy of the data subject to whom it relates.",
+            "Specific and observable efforts have been made to ensure that some personal data for research purposes have been irreversibly de-identified to guarantee the privacy of the data subject to whom it relates.",
+            "Specific and observable efforts have been made to ensure that personal data is accurate, complete, not misleading and, complaints of inaccuracies (if any) are in practice resolved within 21 days or before such complaints become a source of frustration to data subjects (whichever is conducive to the circumstances of an affected data subject).",
+            "Specific and observable efforts have been made to ensure that the Confidentiality, Integrity and Availability of personal data is not compromised."
+          ]
+        },
+        {
+          "id": "P1-C",
+          "prompt": "Which lawful bases for processing apply to the organisation?",
+          "type": "multi",
+          "reference": "S.25",
+          "options": [
+            "Consent",
+            "Legal Obligation",
+            "Contract",
+            "Vital Interest",
+            "Public Interest",
+            "Legitimate Interest"
+          ]
+        },
+        {
+          "id": "P1-D",
+          "prompt": "Which lawful bases apply to profiling and marketing activities?",
+          "type": "multi",
+          "reference": "S.25",
+          "options": [
+            "Consent",
+            "Legal Obligation",
+            "Contract",
+            "Vital Interest",
+            "Public Interest",
+            "Legitimate Interest"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "part2",
+      "name": "Part 2: Technology (Data Security Controls and Standards)",
+      "questions": [
+        {
+          "id": "P2-A",
+          "prompt": "Select the statements describing the organisation’s data processing and access controls.",
+          "type": "multi",
+          "reference": "Ss.24 & 39",
+          "options": [
+            "The organisation has a central database (or server) for personal data.",
+            "The organisation does not have a central database (or server) for personal data.",
+            "The organisation has other files or registers for personal data outside the database (or server).",
+            "The organisation does not have other files or register(s) outside the central database (or server) for personal data.",
+            "Only authorised personnel can access the physical space provided for the central database (or server).",
+            "Members of staff generally do have access to the physical location of the database (or server).",
+            "The physical location of the database (or server) is specially secured apart from the general security.",
+            "Members of staff may access the database (or server) even when they are not specifically authorised.",
+            "Only authorised personnel can access other files or registers containing personal data.",
+            "Other personnel could access other files or registers containing personal information without being specifically authorised.",
+            "Every file or register - in every location of the organisation - containing personal data are kept in a confidential form and place not accessible to unauthorised persons.",
+            "Some files or registers containing personal data are not kept in a confidential form and place and are accessible to unauthorised persons.",
+            "A data subject who inputs his or her personal data on a register or file may see the personal data of other data subjects.",
+            "Reasonable measures have been taken to ensure that a data subject who inputs his or her personal data on a register or file cannot see the personal data of other data subjects.",
+            "Digital devices such as computers used for data processing have access controls.",
+            "At least one of the digital devices used for data processing does not have access control."
+          ]
+        },
+        {
+          "id": "P2-B",
+          "prompt": "Select the data access and security controls used by the organisation.",
+          "type": "multi",
+          "reference": "S.39, Art.30",
+          "options": [
+            "User Specific or Personalised Password",
+            "2 factor Authentication",
+            "Multi-factor Authentication",
+            "Encryption of data at rest",
+            "Encryption of data in transit",
+            "Anti- Ransomware",
+            "Anti-Spyware",
+            "Anti-Malware",
+            "Locational Security"
+          ]
+        },
+        {
+          "id": "P2-C",
+          "prompt": "Select statements describing access controls, monitoring and disaster recovery readiness.",
+          "type": "multi",
+          "reference": "S.39, Art.30",
+          "options": [
+            "All the access controls are adequate in relation to risks of breaches.",
+            "At least one of the controls may not be very strong or adequate in relation to risk of breaches.",
+            "The organisation has a schedule for Monitoring, Evaluation and Maintenance (MEM) of its data security system",
+            "The Schedule for MEM data security was vetted by a certified data security expert in accordance with NDP ACT GAID.",
+            "The organisation does not have a schedule for MEM of its data security system vetted by a duly certified data security expert.",
+            "The organisation has a disaster recovery plan.",
+            "The organisation does not have a disaster recovery plan.",
+            "The disaster recovery plan is POOR because some crucial data may not be recovered.",
+            "The disaster recovery plan is FAIR because crucial data will be recovered but it may take a long time.",
+            "The disaster recovery plan is GOOD because ALL DATA will be recovered but it may take a long time.",
+            "The disaster recovery plan is EXCELLENT because ALL DATA will be recovered ALMOST IMMEDIATELY – with the least possible latency."
+          ]
+        },
+        {
+          "id": "P2-D",
+          "prompt": "Select the statement describing the organisation’s overall data security maturity.",
+          "type": "single",
+          "reference": "S.39",
+          "options": [
+            "Poor – on the ground that critical security measures are non-existent or not up to date.",
+            "Average – the level of data security measure in place may offer basic protection to sensitive and non-sensitive personal data, importantly, the possibility of a breach which may create harm or compromise the privacy to data subjects is low.",
+            "Above Average – critical security measures are in place but may be vulnerable because some controls that are crucial for the security of sensitive personal data or financial data are not in place or not adequate.",
+            "Close to Industry Grade – Critical security measures and controls are in place but falls below recognised global standards or more specifically, they do not follow any one of the following standards:",
+            "Industry Grade – adequate technical and organisational measures are in place managed by qualified experts who are certified in accordance with recognised global standards. More specifically, the organisation implements the following standards:"
+          ]
+        },
+        {
+          "id": "P2-D-STD",
+          "prompt": "Select the standards implemented or followed by the organisation.",
+          "type": "multi",
+          "reference": "S.39",
+          "options": [
+            "ISO 27000 series",
+            "National Institute of Standards and Technology Special Publications (NIST SP) 800-series",
+            "NIST Cyber Security Framework CSF",
+            "Center for Internet Security (CIS) Critical Security Controls",
+            "COBIT",
+            "Health Information Trust Alliance (HITRUST) Common Security Framework (CSF)",
+            "National Data Protection Adequacy Programme Whitelist"
+          ],
+          "gate": {
+            "id": "P2-D",
+            "allowed": [
+              "Close to Industry Grade – Critical security measures and controls are in place but falls below recognised global standards or more specifically, they do not follow any one of the following standards:",
+              "Industry Grade – adequate technical and organisational measures are in place managed by qualified experts who are certified in accordance with recognised global standards. More specifically, the organisation implements the following standards:"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "part3",
+      "name": "Part 3: Accountability and Basic Risk Evaluation",
+      "questions": [
+        {
+          "id": "P3-A-01",
+          "prompt": "At the commencement of operation as an organisation or in the course of operation, did the organisation ever carry out a Data Privacy Impact Assessment (DPIA)?",
+          "type": "yesno",
+          "reference": "S.28, Art.29"
+        },
+        {
+          "id": "P3-A-02",
+          "prompt": "Did the organisation deploy a new technology or introduce new measures of data processing within the last year?",
+          "type": "yesno",
+          "reference": "S.28 Art.29"
+        },
+        {
+          "id": "P3-A-03",
+          "prompt": "Did the organisation take into consideration the NDP Act in the specification, design and testing of the new technology?",
+          "type": "yesno",
+          "reference": "S.28 Art.29"
+        },
+        {
+          "id": "P3-A-04",
+          "prompt": "Select the facts describing the organisation’s consideration of DPIA.",
+          "type": "multi",
+          "reference": "S.28, Art.29",
+          "options": [
+            "The organisation is not processing sensitive personal data.",
+            "The organisation processes or intends to process sensitive personal data.",
+            "At least some of data subjects being targeted by the data processing fall within the risk factors under the Data Subjects’ Vulnerability Index.",
+            "Data subjects being targeted by the data processing do not fall within the risk factors under the Data Subjects’ Vulnerability Index.",
+            "New technology or procedures have been deployed that may significantly impact the privacy of data subjects.",
+            "No new technology or procedures have been deployed that may significantly impact the privacy of data subjects."
+          ]
+        },
+        {
+          "id": "P3-B-01",
+          "prompt": "Does the organisation rely on legitimate interest to process personal data?",
+          "type": "yesno",
+          "reference": "S.25(1)(b)(v)"
+        },
+        {
+          "id": "P3-B-02",
+          "prompt": "Does the organisation carry out legitimate interest assessment?",
+          "type": "yesno",
+          "reference": ""
+        },
+        {
+          "id": "P3-B-03",
+          "prompt": "Select statements describing legitimate interest practices.",
+          "type": "multi",
+          "reference": "",
+          "options": [
+            "The organisation relies on legitimate interest to foster some of its business interests and this business interests are not, in some cases, connected to security of lives and crime prevention, sustainability of Health, Safety and Environment.",
+            "Legitimate interest is only relied upon as a lawful basis when the rights of data subjects are considered and it is EVIDENT that the legitimate interest does not override the rights of the data subject.",
+            "Legitimate interest is relied upon only in circumstances that are necessary and relevant to the fulfilment of data processing which already has another lawful basis. E.g. in circumstances of security of lives and crime prevention, sustainability of Health, Safety and Environment."
+          ]
+        },
+        {
+          "id": "P3-C-01",
+          "prompt": "Does the DPO prepare a Semi-Annual Data Protection Report (SAPR) as provided for under the NDP Act GAID?",
+          "type": "yesno",
+          "reference": "Art.13"
+        },
+        {
+          "id": "P3-C-02",
+          "prompt": "Select facts describing accountability and records of processing activities.",
+          "type": "multi",
+          "reference": "Art.13",
+          "options": [
+            "The (SAPR) is an accurate, evidence-based assessment of the organisation’s data security based on Art.14 of the GAID.",
+            "The organisation processed personal data of at least ---------- ----------------- data subjects in the last 3 months.",
+            "The organisation has lawful basis recognized by the NDP Act to process personal data.",
+            "In instances where the organisation is not sure of its lawful basis, it sought guidance from a DPCO or the NDPC.",
+            "The DPCO provided guidance on the appropriate lawful basis.",
+            "The DPCO DID NOT provide guidance on the appropriate lawful basis.",
+            "The organisation complies with the Nigeria Data Protection Act, and other regulatory instruments issued by NDPC.",
+            "There are --------------------------- --------------- complaints by data subjects (or Not Applicable).",
+            "------------------------------- complaints are under investigation (or Not Applicable).",
+            "-------------------------------- complaints are resolved within -- ------------days (or Not Applicable).",
+            "-------------------------------- compliance notices were issued by the NDPC to the organization (or Not Applicable).",
+            "-------------------------------- of the compliance notices have been resolved within -----------days. (or Not Applicable).",
+            "--------------------------- of Data Subject’s Access Requests (DSAR) were received by the organisation. (or Not Applicable).",
+            "---------------------------- of DSAR are receiving attention? (or Not Applicable).",
+            "---------------------------- of DSAR were resolved with Data Subjects within ----------- days (or Not Applicable).",
+            "There are -------------------- number of breaches (or Not Applicable).",
+            "Breach notification was sent to the NDPC within 72 hours. (or Not Applicable).",
+            "Breach notification was sent to the data subjects immediately. (or Not Applicable)."
+          ],
+          "fact_options": [
+            1,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15
+          ]
+        },
+        {
+          "id": "P3-C-03",
+          "prompt": "Does the DPO submit their report directly to the management at least once in six (6) months?",
+          "type": "yesno",
+          "reference": "Art.13 (2)"
+        },
+        {
+          "id": "P3-C-04",
+          "prompt": "Is the report submitted by the DPO acknowledged as provided under NDP ACT-GAID?",
+          "type": "yesno",
+          "reference": "Art.13 (3)"
+        },
+        {
+          "id": "P3-C-05",
+          "prompt": "Is the acknowledgement of report submission verified by a Data Protection Compliance Organisation as provided under NDP ACT -GAID?",
+          "type": "yesno",
+          "reference": "Art.13 (4)"
+        }
+      ]
+    },
+    {
+      "key": "part4",
+      "name": "Part 4: Cross-Border Data Transfer",
+      "questions": [
+        {
+          "id": "P4-01",
+          "prompt": "Does the organisation engage in cross-border data transfer?",
+          "type": "yesno",
+          "reference": "Ss.41–43"
+        },
+        {
+          "id": "P4-02",
+          "prompt": "Which types of personal data are transferred outside Nigeria?",
+          "type": "multi",
+          "reference": "",
+          "options": [
+            "Sensitive Personal Data",
+            "Non-Sensitive Personal Data"
+          ],
+          "gate": {
+            "id": "P4-01",
+            "allowed": [
+              "Yes"
+            ]
+          }
+        },
+        {
+          "id": "P4-03",
+          "prompt": "Select the legal grounds for cross-border data transfer.",
+          "type": "multi",
+          "reference": "",
+          "options": [
+            "Adequacy decision of the Commission in respect of the destination of the personal data.",
+            "Cross-border transfer instrument approved by the Commission.",
+            "Fiduciary or Jural grounds in anyone of the applicable circumstances below:",
+            "Data subject has provided and not withdrawn consent to such transfer after having been informed of the possible risks of such transfers for the data subject due to the absence of adequate protections.",
+            "Transfer is necessary for the performance of a contract to which a data subject is a party or in order to take steps at the request of a data subject, prior to entering into a contract.",
+            "Transfer is for the sole benefit of a data subject and — it is not reasonably practicable to obtain the consent of the data subject to that transfer, and if it were reasonably practicable to obtain such consent, the data subject would likely give it.",
+            "Transfer is necessary for important reasons of public interest.",
+            "Transfer is necessary for the establishment, exercise, or defense of legal claims.",
+            "Transfer is necessary to protect the vital interests of a data subject or of other persons, where a data subject is physically or legally incapable of giving consent."
+          ],
+          "gate": {
+            "id": "P4-01",
+            "allowed": [
+              "Yes"
+            ]
+          }
+        },
+        {
+          "id": "P4-04",
+          "prompt": "Are cross-border data transfers documented and assessed for compliance?",
+          "type": "yesno",
+          "reference": "",
+          "gate": {
+            "id": "P4-01",
+            "allowed": [
+              "Yes"
+            ]
+          }
+        },
+        {
+          "id": "P4-05",
+          "prompt": "Which countries are these transfers made to?",
+          "type": "countries",
+          "reference": "",
+          "gate": {
+            "id": "P4-01",
+            "allowed": [
+              "Yes"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "part5",
+      "name": "Part 5: Data Processors",
+      "questions": [
+        {
+          "id": "P5-01",
+          "prompt": "Does your organisation use data processors in carrying out its activities?",
+          "type": "yesno",
+          "reference": "S.29"
+        },
+        {
+          "id": "P5-02",
+          "prompt": "Is there a written contract between your organisation and the processors?",
+          "type": "yesno",
+          "reference": "S.29(2)",
+          "gate": {
+            "id": "P5-01",
+            "allowed": [
+              "Yes"
+            ]
+          }
+        },
+        {
+          "id": "P5-03",
+          "prompt": "Select the statements describing due diligence in engaging data processors.",
+          "type": "multi",
+          "reference": "",
+          "options": [
+            "Implements Data Processing Agreement.",
+            "Monitors ongoing compliance.",
+            "Confirms the Processor is duly registered with NDPC as a data controller or processor of major importance.",
+            "Obtains evidence of Certifications or Standards.",
+            "Secures methods of storage or transfer of data.",
+            "Ensures Involvement of Processor in the DPIA process.",
+            "Implements Clear Incident Response protocols.",
+            "Confirms compliance of sub- processor (where applicable) with obtaining proof of compliance from the processor regarding the sub-processor."
+          ],
+          "gate": {
+            "id": "P5-01",
+            "allowed": [
+              "Yes"
+            ]
+          }
+        },
+        {
+          "id": "P5-04",
+          "prompt": "Select due diligence practices followed after termination of a processing agreement.",
+          "type": "multi",
+          "reference": "",
+          "options": [
+            "Data deletion (with confirmation of deletion).",
+            "Data Return.",
+            "Anonymisation of data.",
+            "Audit records (assessed by your organisation.",
+            "Revocation of access to systems and data."
+          ],
+          "gate": {
+            "id": "P5-01",
+            "allowed": [
+              "Yes"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "countries": [
+    "Afghanistan",
+    "Albania",
+    "Algeria",
+    "American Samoa",
+    "Andorra",
+    "Angola",
+    "Anguilla",
+    "Antarctica",
+    "Antigua and Barbuda",
+    "Argentina",
+    "Armenia",
+    "Aruba",
+    "Australia",
+    "Austria",
+    "Azerbaijan",
+    "Bahamas",
+    "Bahrain",
+    "Bangladesh",
+    "Barbados",
+    "Belarus",
+    "Belgium",
+    "Belize",
+    "Benin",
+    "Bermuda",
+    "Bhutan",
+    "Bolivia, Plurinational State of",
+    "Bonaire, Sint Eustatius and Saba",
+    "Bosnia and Herzegovina",
+    "Botswana",
+    "Bouvet Island",
+    "Brazil",
+    "British Indian Ocean Territory",
+    "Brunei Darussalam",
+    "Bulgaria",
+    "Burkina Faso",
+    "Burundi",
+    "Cabo Verde",
+    "Cambodia",
+    "Cameroon",
+    "Canada",
+    "Cayman Islands",
+    "Central African Republic",
+    "Chad",
+    "Chile",
+    "China",
+    "Christmas Island",
+    "Cocos (Keeling) Islands",
+    "Colombia",
+    "Comoros",
+    "Congo",
+    "Congo, The Democratic Republic of the",
+    "Cook Islands",
+    "Costa Rica",
+    "Croatia",
+    "Cuba",
+    "Curaçao",
+    "Cyprus",
+    "Czechia",
+    "Côte d'Ivoire",
+    "Denmark",
+    "Djibouti",
+    "Dominica",
+    "Dominican Republic",
+    "Ecuador",
+    "Egypt",
+    "El Salvador",
+    "Equatorial Guinea",
+    "Eritrea",
+    "Estonia",
+    "Eswatini",
+    "Ethiopia",
+    "Falkland Islands (Malvinas)",
+    "Faroe Islands",
+    "Fiji",
+    "Finland",
+    "France",
+    "French Guiana",
+    "French Polynesia",
+    "French Southern Territories",
+    "Gabon",
+    "Gambia",
+    "Georgia",
+    "Germany",
+    "Ghana",
+    "Gibraltar",
+    "Greece",
+    "Greenland",
+    "Grenada",
+    "Guadeloupe",
+    "Guam",
+    "Guatemala",
+    "Guernsey",
+    "Guinea",
+    "Guinea-Bissau",
+    "Guyana",
+    "Haiti",
+    "Heard Island and McDonald Islands",
+    "Holy See (Vatican City State)",
+    "Honduras",
+    "Hong Kong",
+    "Hungary",
+    "Iceland",
+    "India",
+    "Indonesia",
+    "Iran, Islamic Republic of",
+    "Iraq",
+    "Ireland",
+    "Isle of Man",
+    "Israel",
+    "Italy",
+    "Jamaica",
+    "Japan",
+    "Jersey",
+    "Jordan",
+    "Kazakhstan",
+    "Kenya",
+    "Kiribati",
+    "Korea, Democratic People's Republic of",
+    "Korea, Republic of",
+    "Kuwait",
+    "Kyrgyzstan",
+    "Lao People's Democratic Republic",
+    "Latvia",
+    "Lebanon",
+    "Lesotho",
+    "Liberia",
+    "Libya",
+    "Liechtenstein",
+    "Lithuania",
+    "Luxembourg",
+    "Macao",
+    "Madagascar",
+    "Malawi",
+    "Malaysia",
+    "Maldives",
+    "Mali",
+    "Malta",
+    "Marshall Islands",
+    "Martinique",
+    "Mauritania",
+    "Mauritius",
+    "Mayotte",
+    "Mexico",
+    "Micronesia, Federated States of",
+    "Moldova, Republic of",
+    "Monaco",
+    "Mongolia",
+    "Montenegro",
+    "Montserrat",
+    "Morocco",
+    "Mozambique",
+    "Myanmar",
+    "Namibia",
+    "Nauru",
+    "Nepal",
+    "Netherlands",
+    "New Caledonia",
+    "New Zealand",
+    "Nicaragua",
+    "Niger",
+    "Nigeria",
+    "Niue",
+    "Norfolk Island",
+    "North Macedonia",
+    "Northern Mariana Islands",
+    "Norway",
+    "Oman",
+    "Pakistan",
+    "Palau",
+    "Palestine, State of",
+    "Panama",
+    "Papua New Guinea",
+    "Paraguay",
+    "Peru",
+    "Philippines",
+    "Pitcairn",
+    "Poland",
+    "Portugal",
+    "Puerto Rico",
+    "Qatar",
+    "Romania",
+    "Russian Federation",
+    "Rwanda",
+    "Réunion",
+    "Saint Barthélemy",
+    "Saint Helena, Ascension and Tristan da Cunha",
+    "Saint Kitts and Nevis",
+    "Saint Lucia",
+    "Saint Martin (French part)",
+    "Saint Pierre and Miquelon",
+    "Saint Vincent and the Grenadines",
+    "Samoa",
+    "San Marino",
+    "Sao Tome and Principe",
+    "Saudi Arabia",
+    "Senegal",
+    "Serbia",
+    "Seychelles",
+    "Sierra Leone",
+    "Singapore",
+    "Sint Maarten (Dutch part)",
+    "Slovakia",
+    "Slovenia",
+    "Solomon Islands",
+    "Somalia",
+    "South Africa",
+    "South Georgia and the South Sandwich Islands",
+    "South Sudan",
+    "Spain",
+    "Sri Lanka",
+    "Sudan",
+    "Suriname",
+    "Svalbard and Jan Mayen",
+    "Sweden",
+    "Switzerland",
+    "Syrian Arab Republic",
+    "Taiwan, Province of China",
+    "Tajikistan",
+    "Tanzania, United Republic of",
+    "Thailand",
+    "Timor-Leste",
+    "Togo",
+    "Tokelau",
+    "Tonga",
+    "Trinidad and Tobago",
+    "Tunisia",
+    "Turkmenistan",
+    "Turks and Caicos Islands",
+    "Tuvalu",
+    "Türkiye",
+    "Uganda",
+    "Ukraine",
+    "United Arab Emirates",
+    "United Kingdom",
+    "United States",
+    "United States Minor Outlying Islands",
+    "Uruguay",
+    "Uzbekistan",
+    "Vanuatu",
+    "Venezuela, Bolivarian Republic of",
+    "Viet Nam",
+    "Virgin Islands, British",
+    "Virgin Islands, U.S.",
+    "Wallis and Futuna",
+    "Western Sahara",
+    "Yemen",
+    "Zambia",
+    "Zimbabwe",
+    "Åland Islands"
+  ]
+}

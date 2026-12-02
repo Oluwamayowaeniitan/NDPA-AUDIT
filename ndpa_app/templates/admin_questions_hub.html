@@ -1,0 +1,56 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Questionnaire management · NDPA Audit Management Portal{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Administrator / Questionnaires</span>
+    <h1>Questions</h1>
+    <p class="muted">Choose the questionnaire you want to create or edit questions for.</p>
+  </div>
+</div>
+
+<div class="questionnaire-card-grid">
+  <section class="panel panel-pad questionnaire-card">
+    <div>
+      <span class="eyebrow">Module 1</span>
+      <h2>NDPA Technical Audit</h2>
+      <p class="muted questionnaire-card-description">
+        Manage ISMS Annex A and ISMS Clause questions. Add sections or custom
+        questions, or revise existing question wording.
+      </p>
+    </div>
+    <div class="questionnaire-card-actions">
+      <a class="button button-primary"
+         href="{{ url_for('admin_technical_template') }}">
+        Create / Edit Technical Questions
+      </a>
+    </div>
+  </section>
+
+  <section class="panel panel-pad questionnaire-card">
+    <div>
+      <span class="eyebrow">Module 2</span>
+      <h2>NDPC Compliance Audit Returns (CAR)</h2>
+      <p class="muted questionnaire-card-description">
+        Manage the five NDPC parts, including Yes/No, single-choice,
+        multi-select and country-selection questions.
+      </p>
+    </div>
+    <div class="questionnaire-card-actions">
+      <a class="button button-primary"
+         href="{{ url_for('admin_car_questions') }}">
+        Create / Edit CAR Questions
+      </a>
+    </div>
+  </section>
+</div>
+
+<div class="notice notice-info questionnaire-version-note">
+  <strong>Protecting issued assessments:</strong>
+  Question edits apply to future assignments. Questionnaires already assigned
+  to clients retain their existing wording, answers and export structure.
+</div>
+{% endblock %}
+

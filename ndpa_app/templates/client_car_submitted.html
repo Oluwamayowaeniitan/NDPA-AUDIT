@@ -1,0 +1,52 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}CAR Submission Received · NDPA Audit Management Portal{% endblock %}
+{% block content %}
+<section class="confirmation">
+  <div class="big-check" aria-hidden="true">✓</div>
+
+  <span class="eyebrow">Questionnaire Completed</span>
+
+  <h1>Thank you. Your submission was received.</h1>
+
+  <p class="lead">
+    {{ task.organization }} submitted the NDPC Compliance
+    Audit Returns (CAR) questionnaire on {{ submitted_date }}.
+  </p>
+
+  <div class="panel confirmation-info">
+    <div>
+      <span>Assignment</span>
+      <strong>#{{ task.id }}</strong>
+    </div>
+
+    <div>
+      <span>Questionnaire</span>
+      <strong>CAR</strong>
+    </div>
+
+    <div>
+      <span>Status</span>
+      <strong>Submitted</strong>
+    </div>
+
+    <div>
+      <span>Submitted (Lagos / WAT)</span>
+      <strong>{{ submitted_wat }}</strong>
+    </div>
+  </div>
+
+  <p class="muted">
+    Your completed CAR questionnaire and responses have
+    been securely stored. Authorized audit staff can
+    download the Word and PDF versions. Email notification
+    delivery is tracked separately.
+  </p>
+
+  <a class="button button-outline"
+     href="{{ url_for('client_home',token=token) }}">
+    Back to My Workspace
+  </a>
+</section>
+{% endblock %}

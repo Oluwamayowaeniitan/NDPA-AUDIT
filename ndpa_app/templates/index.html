@@ -1,0 +1,4 @@
+{# Project author: Oluwamayowa #}
+{% extends 'base.html' %}{% block title %}Welcome · NDPA Audit Portal{% endblock %}{% block content %}
+<section class="center-hero"><div class="eyebrow">Secure questionnaire workspace</div><h1>NDPA technical audit, made simpler.</h1><p class="lead">Complete your organization’s assessment online, upload supporting evidence and return to your saved draft whenever you need to.</p><div class="panel hero-panel"><h2>Have an invitation link?</h2><p>Open the unique link shared by your auditor to access your questionnaire. There is no public questionnaire directory.</p><a class="button button-quiet" href="{{ url_for('admin_login') }}">Administrator sign in</a></div></section>
+{% endblock %}

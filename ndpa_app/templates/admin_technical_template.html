@@ -1,0 +1,55 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}Edit Technical Audit questions<script src="{{ url_for('static', filename='admin_question_picker.js') }}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><a href="{{ url_for('admin_new_question') }}" class="backlink">← Questions</a>
+    <span class="eyebrow">Technical Audit / Question editor</span>
+    <h1>Edit Technical Audit questions</h1>
+    <p class="muted">Original ISMS questions can be revised for future assignments. Issued questionnaires remain unchanged.</p>
+  </div>
+</div>
+<section class="panel panel-pad">
+  <h2>Existing Technical Audit questions</h2>
+  <label>Choose a question to edit
+    <select id="technical-existing-select" data-question-picker>
+      <option value="">Select a question</option>
+      {% for item in questions %}
+      <option value="{{ url_for('admin_technical_template',question_id=item.id) }}" {% if selected and selected.id == item.id %}selected{% endif %}>
+        {{ item.id }} — {{ item.question[:115] }}
+      </option>
+      {% endfor %}
+    </select>
+  </label>
+  {% if selected %}
+  <form method="post" action="{{ url_for('admin_technical_template') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="question_id" value="{{ selected.id }}">
+    <p class="micro muted">Question ID: {{ selected.id }} (unchanged)</p>
+    <label>Question text
+      <textarea name="question" rows="5" maxlength="2400" required>{{ selected.question }}</textarea>
+    </label>
+    <label>Example supporting evidence / guidance
+      <textarea name="evidence" rows="3" maxlength="1800">{{ selected.evidence or '' }}</textarea>
+    </label>
+    <button class="button button-primary" type="submit">Save revised question</button>
+  </form>
+  {% endif %}
+</section>
+<section class="panel panel-pad">
+  <div class="section-bar"><h2>Custom Technical Audit questions</h2>
+    <a class="button button-outline button-small" href="{{ url_for('admin_technical_questions') }}">Add question / section</a>
+  </div>
+  {% if custom %}
+  <div class="table-scroll"><table><thead><tr><th>Checklist</th><th>Question</th><th>Action</th></tr></thead><tbody>
+    {% for item in custom %}<tr>
+      <td>{{ item.tab|upper }}</td><td>{{ item.question }}</td>
+      <td><a class="button button-small button-outline" href="{{ url_for('admin_technical_custom_edit',question_id=item.id) }}">Edit</a></td>
+    </tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<p class="muted">No custom questions created yet.</p>{% endif %}
+</section>
+<script src="{{ url_for('static', filename='admin_question_picker.js') }}" defer></script>
+{% endblock %}

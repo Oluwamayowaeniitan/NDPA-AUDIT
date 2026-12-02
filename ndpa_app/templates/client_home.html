@@ -1,0 +1,326 @@
+{# Project author: Oluwamayowa #}
+
+{% extends 'base.html' %}
+{% block title %}My questionnaire · {{ task.organization }}{% endblock %}
+{% block content %}
+{% set assignment_state = audit_status(task) %}
+
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Your private NDPA assessment</span>
+    <h1>Welcome, {{ task.client_name }}</h1>
+    <p class="lead">{{ task.organization }}</p>
+  </div>
+
+  <span class="pill large-pill {% if assignment_state == 'Submitted' %}pill-success{% elif assignment_state == 'Overdue' %}pill-danger{% else %}pill-progress{% endif %}">
+    {{ assignment_state }}
+  </span>
+</div>
+
+{% set reopening_note = latest_reopening(task) %}
+
+{% if reopening_note %}
+<div class="notice notice-info" role="status">
+  <strong>
+    Your assessment has been reopened for corrections.
+  </strong>
+
+  <p>
+    Please make the following updates before submitting again:
+  </p>
+
+  <p style="white-space: pre-wrap;">
+    {{ reopening_note.reason }}
+  </p>
+
+  <p>
+    <strong>New submission deadline:</strong>
+    {{ reopening_note.new_deadline }}
+  </p>
+
+  <p>
+    Your earlier answers and supporting files have been kept.
+    You can update your answers, add supporting evidence,
+    review the questionnaire and submit again.
+  </p>
+</div>
+{% endif %}
+
+{% if assignment_state == 'Overdue' %}
+<div class="notice notice-warning">
+  <strong>Submission overdue.</strong>
+  Your expected submission date was {{ task.due_date }}.
+  Your saved responses are still available, and you
+  can complete your assessment now.
+</div>
+{% endif %}
+
+<div class="client-grid">
+  <div class="main-column">
+
+    <section class="panel panel-pad">
+      <div class="section-bar">
+        <div>
+          <h2>Your assessment</h2>
+          <p class="muted">
+            Complete the questions at your own pace.
+            Your progress is saved securely on this server.
+          </p>
+        </div>
+
+        <strong class="progress-count">
+          {{ answered }} / {{ total }}
+        </strong>
+      </div>
+
+      <progress
+        max="{{ total }}"
+        value="{{ answered }}">
+      </progress>
+
+      <div class="progress-foot">
+        <span>
+          {{ ((answered / total) * 100)|round|int if total else 0 }}% complete
+        </span>
+
+        <span>
+          Last saved:
+          {{ task.updated_at[:16]|replace('T', ' ') }} UTC
+        </span>
+      </div>
+    </section>
+
+    <div class="step-list" aria-label="Assessment steps">
+
+      <a
+        class="step-card"
+        href="{{ url_for('client_instructions', token=token) }}">
+
+        <div class="step-icon">01</div>
+
+        <div class="step-detail">
+          <h2>Read the instructions</h2>
+          <p>
+            Understand the response options,
+            supporting evidence, and submission process.
+          </p>
+        </div>
+
+        <span class="step-arrow">→</span>
+      </a>
+
+      {% if task.status == 'submitted' %}
+
+      <a
+        class="step-card"
+        href="{{ url_for('client_submitted', token=token) }}">
+
+        <div class="step-icon done">✓</div>
+
+        <div class="step-detail">
+          <h2>Submission received</h2>
+          <p>
+            Your questionnaire was submitted on
+            {{ task.submitted_at[:10] }} and is read-only.
+          </p>
+        </div>
+
+        <span class="step-arrow">→</span>
+      </a>
+
+      {% else %}
+
+      <a
+        class="step-card"
+        href="{{ url_for('client_form', token=token, tab='annex') }}">
+
+        <div class="step-icon">02</div>
+
+        <div class="step-detail">
+          <h2>Audit Checklist ISMS Annex A</h2>
+          <p>
+            {{ progress.sections[0].total }} questions,
+            with progress by audit area.
+          </p>
+        </div>
+
+        <span class="step-arrow">→</span>
+      </a>
+
+      <a
+        class="step-card"
+        href="{{ url_for('client_form', token=token, tab='clause') }}">
+
+        <div class="step-icon">03</div>
+
+        <div class="step-detail">
+          <h2>Audit Checklist ISMS Clause</h2>
+          <p>
+            {{ progress.sections[1].total }} questions,
+            with progress by audit area.
+          </p>
+        </div>
+
+        <span class="step-arrow">→</span>
+      </a>
+
+      {% endif %}
+    </div>
+
+    <section class="panel panel-pad">
+      <h2>Completion by questionnaire and section</h2>
+
+      {% for sh in progress.sections %}
+      <div class="section-progress">
+
+        <div class="section-progress-title">
+          <strong>{{ sh.name }}</strong>
+
+          <span class="status-word status-{{ sh.status|lower|replace(' ', '-') }}">
+            {{ sh.status }}
+          </span>
+
+          <span class="micro">
+            {{ sh.answered }}/{{ sh.total }}
+          </span>
+        </div>
+
+        <progress
+          max="{{ sh.total }}"
+          value="{{ sh.answered }}">
+        </progress>
+
+        <div class="progress-group-grid">
+          {% for group in sh.groups %}
+          <div class="progress-group">
+
+            <span>{{ group.name }}</span>
+
+            <span class="status-word status-{{ group.status|lower|replace(' ', '-') }}">
+              {{ group.status }} ·
+              {{ group.answered }}/{{ group.total }}
+            </span>
+
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </section>
+
+    {% if task.status != 'submitted' and answered == total %}
+    <section class="panel panel-pad">
+      <h2>Ready to submit?</h2>
+
+      <p class="muted">
+        All questions have a response.
+        Review everything before final submission.
+      </p>
+
+      <a
+        class="button button-primary"
+        href="{{ url_for('client_review', token=token) }}">
+        Review all responses →
+      </a>
+    </section>
+    {% endif %}
+
+    <section class="panel panel-pad">
+      <h2>Organization &amp; contact details</h2>
+
+      <p class="muted micro">
+        These details were provided by your audit administrator
+        and will appear on the Purpose sheet of the completed
+        Excel questionnaire. They cannot be edited here.
+      </p>
+
+      <div class="form-grid">
+
+        <label>
+          Organization name
+          <input
+            type="text"
+            value="{{ task.organization }}"
+            readonly
+            aria-readonly="true">
+        </label>
+
+        <label>
+          Contact person
+          <input
+            type="text"
+            value="{{ task.client_name }}"
+            readonly
+            aria-readonly="true">
+        </label>
+
+        <label>
+          Contact email
+          <input
+            type="email"
+            value="{{ task.client_email }}"
+            readonly
+            aria-readonly="true">
+        </label>
+
+        <label>
+          Department / role
+          <input
+            type="text"
+            value="{{ task.contact_role or 'Not specified' }}"
+            readonly
+            aria-readonly="true">
+        </label>
+
+      </div>
+    </section>
+  </div>
+
+  <aside class="side-column">
+
+    <div class="panel panel-pad aside-info">
+      <h2>Task overview</h2>
+
+      <div class="meta-list">
+
+        <div>
+          <span>Assignment status</span>
+          <strong>{{ assignment_state }}</strong>
+        </div>
+
+        <div>
+          <span>Questions</span>
+          <strong>{{ total }}</strong>
+        </div>
+
+        <div>
+          <span>Answered</span>
+          <strong>{{ answered }}</strong>
+        </div>
+
+        <div>
+          <span>Evidence attached</span>
+          <strong>
+            {{ evidence.values()|map('length')|sum }}
+          </strong>
+        </div>
+
+        <div>
+          <span>Submission deadline</span>
+          <strong>
+            {{ task.due_date or 'Not specified' }}
+          </strong>
+        </div>
+      </div>
+
+      <div class="notice">
+        This invitation link is your private way to return
+        to the assessment. Bookmark it and do not share
+        it publicly.
+      </div>
+    </div>
+
+  </aside>
+</div>
+{% endblock %}
+
