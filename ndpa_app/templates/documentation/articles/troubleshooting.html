@@ -1,0 +1,14 @@
+{# Project author: Oluwamayowa — NDPA documentation #}
+<h2 id="startup">The application does not open</h2>
+<pre><code>sudo systemctl status ndpa-audit --no-pager
+sudo journalctl -u ndpa-audit -n 120 --no-pager
+sudo ss -ltnp | grep ':3215 '</code></pre>
+<p>If the service is running locally but the public IP cannot connect, check the host's firewall and hosting-provider firewall. Avoid opening the service publicly without HTTPS when handling real records.</p>
+<h2 id="login">Login or OTP fails</h2>
+<p>Confirm the correct username, password and client email. For email-based OTP, first verify SMTP delivery. An expired or revoked client invitation cannot be repaired by reusing an old verification code.</p>
+<h2 id="licence">Licence or trial is restricted</h2>
+<p>Sign in, then open License &amp; Subscription. Check the saved administrator email, trial or paid status, expiry and current capacity. A paid licence must be able to contact its online verification endpoint. Restarting NDPA does not renew an expired trial.</p>
+<h2 id="mail">No reminder or submission email</h2>
+<p>Check SMTP host, port, security, sender authorization and recipient. Send a test email from Settings, then inspect <code>journalctl -u ndpa-audit</code>. Confirm the reminder time is set in Lagos time and that the assignment is eligible to receive reminders.</p>
+<h2 id="documents">Exports or attachments fail</h2>
+<p>Confirm the application dependencies installed successfully, that the assignment has reached the appropriate state, and that <code>ndpaaudit</code> can write to its persistent data directory. Do not delete stored evidence or licensing files as a troubleshooting shortcut.</p>

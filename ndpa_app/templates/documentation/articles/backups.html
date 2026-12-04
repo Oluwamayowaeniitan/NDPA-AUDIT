@@ -1,0 +1,12 @@
+{# Project author: Oluwamayowa — NDPA documentation #}
+<h2 id="what">Files that must be preserved</h2>
+<ul><li><code>/var/lib/ndpa-audit</code> — SQLite database, uploaded evidence, saved application state and installation-specific licensing identity.</li><li><code>/etc/ndpa-audit.env</code> — session/encryption keys and runtime configuration.</li><li>Your Git revision or release tag — to reinstall the same application code if needed.</li></ul>
+<h2 id="safe-copy">Backup principles</h2>
+<p>For a consistent filesystem copy, stop NDPA first, back up the data directory and environment file to a secure location, and then start it again. Alternatively, use SQLite's supported online backup method for the database together with a consistent copy of associated files.</p>
+<pre><code>sudo systemctl stop ndpa-audit
+sudo tar -czf /root/ndpa-data-backup.tar.gz -C /var/lib ndpa-audit
+sudo cp -a /etc/ndpa-audit.env /root/ndpa-audit.env.backup
+sudo systemctl start ndpa-audit</code></pre>
+<div class="doc-warning"><strong>Keep backups confidential.</strong> Backup archives may contain personal information, evidence and private cryptographic material. Restrict access and store encrypted copies off-server. Do not restore a licence identity to several active installations as a way of cloning licences.</div>
+<h2 id="restore">Restore safely</h2>
+<p>Stop the service, restore matching application data and configuration, verify filesystem permissions for the <code>ndpaaudit</code> account, and then restart. Use the same encryption key that was used to protect the original data.</p>

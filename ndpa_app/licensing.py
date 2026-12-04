@@ -41,8 +41,25 @@ TRIAL_MAX_WORKSPACES = 5
 PAID_VERIFY_SECONDS = 72 * 3600
 YEAR_SECONDS = 365 * 86400
 LICENSE_RE = re.compile(r'^NDPA-[A-F0-9]{8}(?:-[A-F0-9]{8}){4}$')
-ALLOWED_WITHOUT_ENTITLEMENT = {'licensing_page', 'licensing_start_trial',
-    'licensing_challenge','licensing_activate','licensing_check','licensing_support'}
+ALLOWED_WITHOUT_ENTITLEMENT = {
+    'licensing_page', 'licensing_start_trial', 'licensing_challenge',
+    'licensing_activate', 'licensing_check', 'licensing_support',
+    'admin_profile_email', 'admin_session_heartbeat',
+    'admin_session_idle_logout',
+}
+
+# When an entitlement is missing/expired, authenticated administrators must
+# still be able to sign out, maintain account security, save SMTP/branding
+# settings, and manage the licence. Operational POST actions remain blocked.
+ADMIN_SETUP_POST_ENDPOINTS = {
+    'admin_logout', 'admin_session_heartbeat', 'admin_session_idle_logout',
+    'admin_profile_email', 'licensing_start_trial', 'licensing_challenge',
+    'licensing_activate', 'licensing_check', 'licensing_support',
+    'admin_settings', 'admin_test_email', 'branding_settings',
+    'admin_mfa_start', 'admin_mfa_resend_setup_email',
+    'admin_mfa_verify_setup_email', 'admin_mfa_enable', 'admin_mfa_cancel',
+    'admin_mfa_send_disable_code', 'admin_mfa_disable',
+}
 
 
 def _base_dir():
@@ -245,27 +262,10 @@ def _validate_token(value):
     return payload
 
 
-def _staff_email():
-    """Determine the authenticated account's email from known database schemas.
-    Never trust email submitted by a browser when a registered email already exists.
-    """
-    admin_id=session.get('admin_id')
-    if not admin_id: return ''
-    db=get_db()
-    for table,id_col in [('staff_access','admin_id'),('staff_users','admin_id'),('admins','id')]:
-        columns={x['name'] for x in db.execute(f'PRAGMA table_info("{table}")')}
-        if id_col not in columns or 'email' not in columns:continue
-        row=db.execute(f'SELECT email FROM "{table}" WHERE "{id_col}"=? LIMIT 1',(admin_id,)).fetchone()
-        if row and row['email'] and '@' in row['email']:
-            return str(row['email']).lower().strip()
-    return ''
-
-
 def _license_admin_email():
-    current=_staff_email()
-    state=_read_state()
-    # The paid-license owner email remains fixed even when another staff member logs in.
-    return state.get('email','') or current
+    # The built-in administrator's existing Users profile is the single
+    # source of truth for trial registration and paid-license challenges.
+    return _primary_admin_email()
 
 
 def _admin_username():
@@ -296,52 +296,99 @@ def _is_supervisor():
         return False
 
 
+def _primary_admin_id():
+    row = get_db().execute(
+        "SELECT id FROM admins WHERE username='admin' COLLATE NOCASE LIMIT 1"
+    ).fetchone()
+    return int(row['id']) if row else None
+
+
 def _primary_admin_email():
-    """Read the email already saved in Users; no new licensing-email field."""
-    db=get_db()
-    row=db.execute("SELECT id FROM admins WHERE username='admin' COLLATE NOCASE LIMIT 1").fetchone()
-    if not row:
-        raise ValueError('Built-in admin account is missing')
-    admin_id=row['id']
-    for table,field in (('staff_access','admin_id'),('admins','id')):
-        columns={col['name'] for col in db.execute(f'PRAGMA table_info("{table}")')}
+    """Return the built-in admin's existing Users-profile email, or empty."""
+    db = get_db()
+    admin_id = _primary_admin_id()
+    if not admin_id:
+        return ''
+    for table, field in (('staff_access', 'admin_id'), ('admins', 'id')):
+        columns = {col['name'] for col in db.execute(f'PRAGMA table_info("{table}")')}
         if 'email' not in columns or field not in columns:
             continue
-        value=db.execute(f'SELECT email FROM "{table}" WHERE "{field}"=?',(admin_id,)).fetchone()
-        if value and value['email'] and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',str(value['email']).strip()):
-            return str(value['email']).strip().lower()
-    raise ValueError('The built-in admin has no valid email in User Settings')
+        row = db.execute(
+            f'SELECT email FROM "{table}" WHERE "{field}"=?',
+            (admin_id,)
+        ).fetchone()
+        value = str(row['email'] or '').strip().lower() if row else ''
+        if value and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', value) and len(value) <= 254:
+            return value
+    return ''
+
+
+def _is_primary_admin_session():
+    primary_id = _primary_admin_id()
+    return bool(primary_id and session.get('admin_id') == primary_id)
+
+
+def _sync_legacy_owner_email():
+    """Copy a previously registered licensing email into the existing Users profile.
+
+    Older builds stored the owner email in licensing state as well as staff_access.
+    If the profile field is empty, migrate that same value into the canonical
+    Users profile field. Never overwrite a non-empty profile email.
+    """
+    state = _read_state()
+    legacy_email = str(state.get('email') or '').strip().lower()
+    if not legacy_email or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', legacy_email):
+        return
+    admin_id = _primary_admin_id()
+    if not admin_id:
+        return
+    db = get_db()
+    row = db.execute(
+        'SELECT email FROM staff_access WHERE admin_id=?', (admin_id,)
+    ).fetchone()
+    if row and not str(row['email'] or '').strip():
+        db.execute(
+            'UPDATE staff_access SET email=?, updated_at=? WHERE admin_id=?',
+            (legacy_email, datetime.now(timezone.utc).isoformat(timespec='seconds'), admin_id)
+        )
+        db.commit()
 
 
 def _auto_register_trial():
-    """Called during Flask startup, before login, to start the central 7-day clock.
+    """Register a trial only after the first authenticated admin visit.
 
-    Cross-process bootstrap lock serializes Gunicorn workers; central registration
-    is idempotent and NEVER renews/restarts an existing trial period.
+    The central seven-day clock starts only when the built-in administrator's
+    existing Users-profile email is available. The operation is serialized and
+    the licensing server remains responsible for idempotency and expiry.
     """
-    root=_base_dir()
-    with (root/'bootstrap.lock').open('a+b') as handle:
-        fcntl.flock(handle,fcntl.LOCK_EX)
+    root = _base_dir()
+    with (root / 'bootstrap.lock').open('a+b') as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
         try:
-            state=_read_state()
+            state = _read_state()
             if state.get('entitlement'):
                 try:
                     _validate_token(state['entitlement'])
                     return 'already_registered'
                 except ValueError:
-                    # A previous 2-user trial can be reissued at 1-user/5-workspace
-                    # while the original central start time remains unchanged.
+                    # Reissue the historic 2-user trial at the corrected 1/5
+                    # limits without changing the central trial start date.
                     from .license_protocol import inspect as read_signature
-                    old=read_signature(state['entitlement'],_public_key())
-                    if old.get('kind')!='trial' or old.get('max_users')!=2:
+                    old = read_signature(state['entitlement'], _public_key())
+                    if old.get('kind') != 'trial' or old.get('max_users') != 2:
                         return 'invalid_local_license'
-            email=_primary_admin_email()
-            if state.get('email') and state['email']!=email:
-                raise ValueError('Admin email changed after trial registration; contact licensing support')
+            email = _primary_admin_email()
+            if not email:
+                return 'awaiting_admin_email'
+            if state.get('email') and state['email'] != email:
+                raise ValueError(
+                    'The administrator email in Users differs from the email '
+                    'already registered to this installation. Contact licensing support.'
+                )
             _begin_trial(email)
             return 'trial_registered'
         finally:
-            fcntl.flock(handle,fcntl.LOCK_UN)
+            fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 from .license_quota import enforce_limits as _enforce_limits, counts as _count_rows
@@ -436,7 +483,7 @@ def _begin_trial(email):
     email=str(email).strip().lower()
     if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email) or len(email)>254:
         raise ValueError('Enter your administrator email address')
-    # Licensing email is separate from the existing admin login username.
+    # The value comes from the built-in administrator's existing Users profile.
     # The central server binds this email to the installation on trial registration.
     identity,_=_identity()
     result=_api('trial/register',_signed_action('trial/register',email=email,public_key=identity['public_key']))
@@ -459,7 +506,8 @@ def _page_data():
     try: current_counts=_counts()
     except (sqlite3.Error,ValueError,RuntimeError): current_counts={'users':'Unavailable','workspaces':'Unavailable'}
     return dict(state=state,license_entitlement=token,current=payload,reason=reason,
-                counts=current_counts,account_email=_staff_email(),
+                counts=current_counts,account_email=_primary_admin_email(),
+                primary_admin_id=_primary_admin_id(),
                 login_username=_admin_username(),is_owner=_is_supervisor(),
                 installation_id=identity,trial_max_users=TRIAL_MAX_USERS,
                 trial_max_workspaces=TRIAL_MAX_WORKSPACES,now=int(time.time()))
@@ -473,39 +521,218 @@ def register_licensing(app):
     # template uses a conditional URL and can never fail if licensing is paused.
     @app.before_request
     def license_access_guard():
-        path=request.path
-        if path.startswith('/static/') or path.startswith('/portal-brand/') or path in ('/health','/favicon.ico'):
+        path = request.path
+
+        # Public help remains available before login and during licence restrictions.
+        if path == '/documentation' or path.startswith('/documentation/'):
             return None
+
+        # Public landing/login and health endpoints must never reveal an
+        # installation's licence status to an unauthenticated visitor.
+        if (path in ('/', '/health', '/healthz', '/favicon.ico') or
+                path.startswith('/static/') or path.startswith('/portal-brand/')):
+            return None
+
         if request.endpoint in ALLOWED_WITHOUT_ENTITLEMENT:
             return None
-        # All existing login/MFA/password-reset/logout functionality belongs to
-        # NDPA's original authentication stack, not to the licensing module.
-        if path in ('/admin/login','/admin/logout','/admin/verify','/admin/verify/send-code'):
+
+        # Preserve the existing authentication/MFA routes. Licence status is
+        # evaluated only after a staff account has successfully authenticated.
+        if path in ('/admin/login', '/admin/logout', '/admin/verify',
+                    '/admin/verify/send-code'):
             return None
-        if path.startswith('/admin/') and any(part in path for part in ('reset','forgot','2fa','otp','/verify')):
+        if path.startswith('/admin/') and any(
+                part in path for part in ('reset', 'forgot', '2fa', 'otp', '/verify')):
             return None
         if path.startswith('/admin') and not session.get('admin_id'):
-            return None  # Let existing @admin_required or MFA handle the request.
-        entitlement,reason=_verification()
+            return None
+
+        # Trial registration is deferred until the first authenticated visit
+        # to the dashboard. A fresh installation with no profile email simply
+        # waits for the required first-login profile popup.
+        if (path.startswith('/admin') and session.get('admin_id') and
+                request.endpoint == 'admin_dashboard' and
+                not session.get('ndpa_trial_bootstrap_attempted')):
+            session['ndpa_trial_bootstrap_attempted'] = True
+            if _is_primary_admin_session():
+                try:
+                    result = _auto_register_trial()
+                    current_app.logger.info('NDPA first-login trial bootstrap: %s', result)
+                except (OSError, sqlite3.Error, ValueError, RuntimeError,
+                        ConnectionError, KeyError) as exc:
+                    current_app.logger.exception(
+                        'NDPA first-login trial registration failed: %s', exc
+                    )
+
+        entitlement, reason = _verification()
+        g.ndpa_license_entitlement = entitlement
+        g.ndpa_license_reason = reason
+
         if entitlement:
-            if request.method=='POST' and request.endpoint in ('staff_user_new','admin_new_task'):
-                current=_counts()
-                limited_users=(request.endpoint=='staff_user_new' and current['users'] >= entitlement['max_users'])
-                limited_workspaces=(request.endpoint=='admin_new_task' and current['workspaces'] >= entitlement['max_workspaces'])
+            if request.method == 'POST' and request.endpoint in (
+                    'staff_user_new', 'admin_new_task'):
+                current = _counts()
+                limited_users = (
+                    request.endpoint == 'staff_user_new' and
+                    current['users'] >= entitlement['max_users']
+                )
+                limited_workspaces = (
+                    request.endpoint == 'admin_new_task' and
+                    current['workspaces'] >= entitlement['max_workspaces']
+                )
                 if limited_users or limited_workspaces:
-                    flash('Licensed allocation reached. Contact Licensing Support if you need more capacity.','error')
+                    flash(
+                        'Licensed allocation reached. Contact Licensing Support '
+                        'if you need more capacity.', 'error'
+                    )
                     return redirect(url_for('licensing_page'))
             return None
+
+        # Authenticated staff can still see the dashboard and existing records,
+        # open Users/Settings, configure SMTP, manage 2FA and reach licensing.
+        # Mutating operational actions are blocked until entitlement is restored.
         if path.startswith('/admin') and session.get('admin_id'):
-            return redirect(url_for('licensing_page'))
+            if request.method in ('GET', 'HEAD', 'OPTIONS'):
+                return None
+            if request.endpoint in ADMIN_SETUP_POST_ENDPOINTS:
+                return None
+            if path.startswith('/api/'):
+                return jsonify(
+                    ok=False, error='Subscription activation required',
+                    reason=reason
+                ), 423
+            return render_template(
+                'license_restricted.html', reason=reason, authenticated=True
+            ), 423
+
         if path.startswith('/api/'):
-            return jsonify(ok=False,error='Subscription activation required'),423
-        return render_template('license_restricted.html',reason=reason),423
+            return jsonify(
+                ok=False, error='Subscription activation required',
+                reason=reason
+            ), 423
+        return render_template(
+            'license_restricted.html', reason=reason, authenticated=False
+        ), 423
+
+    @app.context_processor
+    def license_dashboard_prompt():
+        """Show licence onboarding/status only after successful staff login."""
+        if request.endpoint != 'admin_dashboard' or not session.get('admin_id'):
+            return {'license_dashboard_prompt': None}
+
+        try:
+            profile_email = _primary_admin_email()
+            primary_admin = _is_primary_admin_session()
+
+            entitlement = getattr(g, 'ndpa_license_entitlement', None)
+            reason = getattr(g, 'ndpa_license_reason', 'not_registered')
+            # Reuse the guard's decision rather than verifying twice in one
+            # request (important when a paid 72-hour check is due).
+            # A valid existing entitlement always wins.
+            if entitlement:
+                return {'license_dashboard_prompt': None}
+
+            if primary_admin and reason == 'not_registered' and not profile_email:
+                return {
+                    'license_dashboard_prompt': {
+                        'mode': 'email',
+                        'email': '',
+                        'reason': 'not_registered',
+                        'required': True,
+                    }
+                }
+
+            if session.get('ndpa_license_notice_seen'):
+                return {'license_dashboard_prompt': None}
+
+            session['ndpa_license_notice_seen'] = True
+            if reason == 'not_registered' and profile_email:
+                mode = 'trial_pending'
+            else:
+                mode = 'restricted'
+            return {
+                'license_dashboard_prompt': {
+                    'mode': mode,
+                    'email': profile_email,
+                    'reason': reason,
+                    'required': False,
+                }
+            }
+        except (OSError, sqlite3.Error, ValueError, RuntimeError, TypeError, KeyError):
+            current_app.logger.exception('Unable to prepare dashboard licence notice')
+            session['ndpa_license_notice_seen'] = True
+            return {
+                'license_dashboard_prompt': {
+                    'mode': 'restricted',
+                    'email': '',
+                    'reason': 'licensing_unavailable',
+                    'required': False,
+                }
+            }
 
     @app.get('/admin/license')
     @admin_required
     def licensing_page():
         return render_template('license_settings.html', **_page_data())
+
+    @app.post('/admin/profile/email')
+    @admin_required
+    def admin_profile_email():
+        """Save the built-in administrator's email in the existing Users profile.
+
+        The profile field is the single source of truth for trial registration
+        and future paid-license requests. No separate licensing-email field is
+        created or maintained.
+        """
+        if not _is_supervisor() or not _is_primary_admin_session():
+            abort(403)
+        csrf_check()
+        email = request.form.get('email', '').strip().lower()
+        if len(email) > 254 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email):
+            flash('Enter a valid email address for the administrator profile.', 'error')
+            return redirect(url_for('admin_dashboard'))
+
+        state = _read_state()
+        registered_email = str(state.get('email') or '').strip().lower()
+        if registered_email and registered_email != email:
+            flash(
+                'This installation is already registered to a different email. '
+                'Contact Licensing Support before changing the administrator email.',
+                'error'
+            )
+            return redirect(url_for('admin_dashboard'))
+
+        db = get_db()
+        admin_id = session['admin_id']
+        updated = db.execute(
+            'UPDATE staff_access SET email=?, updated_at=? WHERE admin_id=?',
+            (email, datetime.now(timezone.utc).isoformat(timespec='seconds'), admin_id)
+        )
+        if updated.rowcount != 1:
+            db.rollback()
+            flash(
+                'The administrator Users profile could not be updated. '
+                'Check User Management and try again.',
+                'error'
+            )
+            return redirect(url_for('admin_dashboard'))
+        db.commit()
+
+        try:
+            _begin_trial(email)
+            session.pop('ndpa_license_notice_seen', None)
+            flash(
+                'Administrator email saved to the Users profile and the seven-day '
+                'trial has been registered.', 'success'
+            )
+        except (ValueError, RuntimeError, ConnectionError) as exc:
+            # Keep the profile email; the same value can be used for a safe retry.
+            session.pop('ndpa_license_notice_seen', None)
+            flash(
+                'Administrator email saved to the Users profile. Trial registration '
+                'is pending: ' + str(exc), 'error'
+            )
+        return redirect(url_for('admin_dashboard'))
 
     @app.post('/admin/license/trial')
     @admin_required
@@ -516,11 +743,15 @@ def register_licensing(app):
             flash('This installation has already registered a trial or paid license.','error')
         else:
             try:
-                email=_primary_admin_email()
+                email = _primary_admin_email()
+                if not email:
+                    raise ValueError('Enter the email in the built-in admin Users profile first.')
                 _begin_trial(email)
                 flash('Seven-day trial registered successfully.','success')
-            except (ValueError,RuntimeError,ConnectionError) as exc:flash(str(exc),'error')
-        return redirect(url_for('licensing_page'))
+            except (ValueError,RuntimeError,ConnectionError) as exc:
+                session.pop('ndpa_license_notice_seen', None)
+                flash(str(exc),'error')
+        return redirect(url_for('admin_dashboard'))
 
     @app.post('/admin/license/challenge')
     @admin_required
@@ -533,8 +764,15 @@ def register_licensing(app):
             abort(403)
         csrf_check()
         state = _read_state()
-        if not state.get('email'):
-            message = 'Automatic trial registration is unavailable. Check licensing server connectivity.'
+        account_email = _primary_admin_email()
+        if not account_email:
+            message = 'Complete the built-in administrator email in the Users profile before requesting a license code.'
+            if wants_json:
+                return jsonify(ok=False, error=message), 400
+            flash(message, 'error')
+        elif state.get('email') and state['email'] != account_email:
+            message = ('The email in the built-in administrator Users profile differs '
+                       'from the email registered to this installation. Contact Licensing Support.')
             if wants_json:
                 return jsonify(ok=False, error=message), 400
             flash(message, 'error')
@@ -545,12 +783,13 @@ def register_licensing(app):
                     raise ValueError('Invalid license key format')
                 _api(
                     'license/challenge',
-                    _signed_action('license/challenge', email=state['email'], license_key=raw)
+                    _signed_action('license/challenge', email=account_email, license_key=raw)
                 )
                 # Store the key briefly in the signed Flask browser session only.
                 from cryptography.fernet import Fernet
                 cipher = Fernet(current_app.config['ENCRYPTION_KEY'].encode()).encrypt(raw.encode())
                 session['licensing_pending_key'] = cipher.decode()
+                session['licensing_pending_email'] = account_email
                 session['licensing_pending_until'] = int(time.time()) + 600
                 message = 'A six-digit verification code has been sent to the registered license administrator email.'
                 if wants_json:
@@ -591,14 +830,23 @@ def register_licensing(app):
                 from cryptography.fernet import Fernet
                 raw = Fernet(current_app.config['ENCRYPTION_KEY'].encode()).decrypt(pending.encode(), ttl=600).decode()
                 state = _read_state()
+                account_email = session.get('licensing_pending_email') or _primary_admin_email()
+                profile_email = _primary_admin_email()
+                if not account_email or not profile_email:
+                    raise ValueError('The built-in administrator email is missing from the Users profile. Request a new code after saving it.')
+                if account_email != profile_email:
+                    raise ValueError('The built-in administrator Users-profile email changed. Request a new verification code.')
+                if state.get('email') and account_email != state['email']:
+                    raise ValueError('The administrator profile email differs from the email registered to this installation. Contact Licensing Support.')
                 result = _api(
                     'license/activate',
-                    _signed_action('license/activate', email=state['email'], license_key=raw, otp=request.form.get('otp', ''))
+                    _signed_action('license/activate', email=account_email, license_key=raw, otp=request.form.get('otp', ''))
                 )
-                token = _commit_entitlement(result['entitlement'], email=state['email'])
+                token = _commit_entitlement(result['entitlement'], email=account_email)
                 if token.get('kind') != 'license':
                     raise ValueError('Paid license activation was not confirmed')
                 session.pop('licensing_pending_key', None)
+                session.pop('licensing_pending_email', None)
                 session.pop('licensing_pending_until', None)
                 message = 'Your licensed subscription has been activated successfully.'
                 if wants_json:
@@ -666,7 +914,7 @@ def register_licensing(app):
             if any(char in sender for char in '\r\n') or '@' not in sender:
                 raise ValueError('Invalid SMTP sender in NDPA Settings')
             state = _read_state()
-            account_email = str(state.get('email') or _staff_email()).strip().lower()
+            account_email = str(_primary_admin_email() or state.get('email') or '').strip().lower()
             installation_id = _identity()[0]['installation_id']
             email = EmailMessage()
             email['From'] = sender
@@ -700,14 +948,12 @@ def register_licensing(app):
         # The link is optional: if licensing is later paused, no broken url_for.
         return {'license_settings_url':'/admin/license' if session.get('admin_id') else None}
 
-    # Start the 7-day trial on FIRST APPLICATION BOOT after integration,
-    # automatically using the existing admin profile email. No GUI start action.
+    # Migrate an existing registered owner email into the canonical Users profile
+    # only when that profile field is empty. Trial registration itself is deferred
+    # until the built-in administrator first authenticates.
     with app.app_context():
         try:
-            result=_auto_register_trial()
-            app.logger.info('NDPA license startup: %s',result)
-        except (OSError,sqlite3.Error,ValueError,RuntimeError,ConnectionError,KeyError) as exc:
-            # Never take the whole portal offline with HTTP 500. The licensing
-            # access guard denies protected operations until registration works.
-            app.logger.exception('NDPA trial automatic startup registration failed: %s',exc)
+            _sync_legacy_owner_email()
+        except (OSError, sqlite3.Error, ValueError, RuntimeError, KeyError):
+            app.logger.exception('Could not synchronize legacy licensing email to Users profile')
 

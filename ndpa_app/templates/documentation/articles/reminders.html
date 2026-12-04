@@ -1,0 +1,9 @@
+{# Project author: Oluwamayowa — NDPA documentation #}
+<h2 id="schedule">Configure the reminder time</h2>
+<p>Open <strong>Settings → Automatic email reminder schedule</strong>. Select the daily time using the 24-hour time picker. The application interprets this setting in <strong>Africa/Lagos (WAT, UTC+1)</strong>.</p>
+<h2 id="when">When reminders are eligible</h2>
+<p>Automatic reminders are intended for eligible incomplete assignments and start no earlier than the day after assignment creation or reopening. Reminders stop for completed or otherwise ineligible assignments. NDPA prevents repeated sends for the same workspace on the same day.</p>
+<h2 id="workspace">Workspace controls</h2>
+<p>Staff can enable or disable reminders for an assignment from its workspace where the relevant action is available. Turning off reminders for one assignment does not affect the global daily time.</p>
+<h2 id="background">How the worker runs</h2>
+<p>The current deployment uses one <code>ndpa-audit.service</code> unit. Its internal supervisor runs both Gunicorn and the reminder scheduler; you do not install a separate systemd reminder timer. Keep the service running, and check <code>journalctl -u ndpa-audit</code> if expected reminders are not processed.</p>

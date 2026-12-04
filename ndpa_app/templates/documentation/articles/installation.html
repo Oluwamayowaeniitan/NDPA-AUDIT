@@ -1,0 +1,20 @@
+{# Project author: Oluwamayowa — NDPA documentation #}
+<h2 id="requirements">Requirements</h2>
+<ul><li>Ubuntu 24.04 LTS with SSH and <code>sudo</code> access</li><li>Network access to GitHub and the application's required online services</li><li>TCP port <code>3215</code> available for IP-based testing</li><li>A valid email address for the initial administrator at first login</li></ul>
+<h2 id="connect">1. Connect to your server</h2>
+<pre><code>ssh &lt;ssh-username&gt;@&lt;server-IP&gt;</code></pre>
+<h2 id="clone">2. Install Git and download NDPA</h2>
+<pre><code>sudo apt update
+sudo apt install -y git
+sudo git clone --branch main --single-branch https://github.com/Oluwamayowaeniitan/NDPA-AUDIT.git /opt/ndpa-audit</code></pre>
+<p>Use the stable <code>main</code> branch for customer deployments. The <code>develop</code> branch is for testing changes before release.</p>
+<h2 id="installer">3. Run the installer</h2>
+<pre><code>sudo bash /opt/ndpa-audit/scripts/install_ndpa.sh</code></pre>
+<p>The installer provisions the application account, Python environment, dependencies, SQLite database, installation-specific secrets, and the <code>ndpa-audit.service</code> unit. <strong>You must create an administrator password during installation.</strong> The prompt asks for a password of at least 12 characters and a confirmation. Your initial username is <code>admin</code>.</p>
+<h2 id="open">4. Start using NDPA</h2>
+<pre><code>sudo systemctl status ndpa-audit --no-pager
+sudo ufw status
+# If UFW is active, permit access:
+sudo ufw allow 3215/tcp</code></pre>
+<p>Open <code>http://&lt;server-IP&gt;:3215</code>. Sign in at <code>/admin/login</code>, then enter the administrator email requested in the first-login popup to register your eligible trial.</p>
+<div class="doc-warning"><strong>Use HTTPS before handling real records.</strong> IP-based HTTP is for initial tests with disposable credentials. For safer early access without a domain, use an SSH tunnel: <code>ssh -N -L 8321:127.0.0.1:3215 &lt;ssh-username&gt;@&lt;server-IP&gt;</code>, then visit <code>http://127.0.0.1:8321/admin/login</code>.</div>

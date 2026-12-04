@@ -1,0 +1,14 @@
+{# Project author: Oluwamayowa #}
+{% extends 'documentation/layout.html' %}
+{% block docs_title %}{{ current.title }}{% endblock %}
+{% block docs_main %}
+  <nav class="docs-breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('documentation_home') }}">Documentation</a><span aria-hidden="true">›</span><span>{{ current.title }}</span></nav>
+  <header class="docs-article-header"><span class="docs-overline">{{ current.eyebrow }}</span><h1>{{ current.title }}</h1><p>{{ current.description }}</p><div class="docs-article-meta"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg> NDPA Audit Guide</span><span>{{ position + 1 }} of {{ articles|length }} topics</span></div></header>
+  <article id="docs-article" class="docs-prose">
+    {% include 'documentation/articles/' + current.slug + '.html' %}
+  </article>
+  <div class="docs-article-bottom"><div class="docs-article-complete"><span class="docs-complete-icon">✓</span><div><strong>That's this guide covered.</strong><p>Continue exploring the platform with the guides below.</p></div></div>
+    <div class="docs-prevnext">{% if previous %}<a href="{{ url_for('documentation_article',slug=previous.slug) }}" class="docs-prev"><small>← PREVIOUS GUIDE</small><strong>{{ previous.title }}</strong></a>{% else %}<a href="{{ url_for('documentation_home') }}" class="docs-prev"><small>← BACK TO</small><strong>All documentation</strong></a>{% endif %}{% if next_article %}<a href="{{ url_for('documentation_article',slug=next_article.slug) }}" class="docs-next"><small>NEXT GUIDE →</small><strong>{{ next_article.title }}</strong></a>{% endif %}</div>
+  </div>
+{% endblock %}
+{% block docs_toc %}<div class="docs-toc-inner"><span class="docs-overline">ON THIS PAGE</span><h2>{{ current.title }}</h2><nav id="docs-on-this-page" aria-label="Sections in this guide"></nav><div class="docs-toc-tip"><strong>Need another guide?</strong><p>Search the full documentation with <kbd>/</kbd>.</p><a href="{{ url_for('documentation_home') }}">All topics ↗</a></div></div>{% endblock %}

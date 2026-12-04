@@ -1,0 +1,8 @@
+{# Project author: Oluwamayowa — NDPA documentation #}
+<h2 id="invitation">Private invitation links</h2>
+<p>Clients do not choose organizations from a public directory. Staff generate a unique link for a specific organization and share it with the authorized contact. The public base URL must be configured correctly for emailed links to work.</p>
+<h2 id="otp">Email verification</h2>
+<ol class="doc-steps"><li>The client opens their private link.</li><li>The identity page requests the authorized contact email.</li><li>The application sends a one-time verification code to that address.</li><li>The client enters the code to access the assigned workspace.</li></ol>
+<p>If the email never arrives, check the SMTP configuration, junk folder and the email address associated with the assignment. Never share OTPs in support messages.</p>
+<h2 id="sessions">Access and expiration</h2>
+<p>Sessions are tied to the private link and its verification state. Invalid, revoked or expired invitations must not expose administrative sign-in information or questionnaire content. Administrators can manage link status from <strong>Link Security</strong>.</p>

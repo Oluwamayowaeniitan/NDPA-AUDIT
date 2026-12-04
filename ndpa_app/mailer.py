@@ -140,6 +140,8 @@ def send_test_email():
 
 
 def send_reminder(task, link):
+    # Branding is required in the reminder body, not only in smtp_send().
+    from .branding import company_name
     sender = setting('smtp_sender').strip()
     if not sender:
         raise MailNotConfigured('SMTP sender is required for reminders.')

@@ -34,50 +34,68 @@
     <h2>Installation</h2>
     <p class="micro muted">Login username (unchanged)</p>
     <p><strong>{{ login_username or 'Existing admin account' }}</strong></p>
-    <p class="micro muted">License administrator email</p>
-    <p><strong>{{ state.email or 'Not registered' }}</strong></p>
+    <p class="micro muted">Administrator email (Users profile)</p>
+    <p><strong>{{ account_email or state.email or 'Not provided' }}</strong></p>
+    {% if state.email and account_email and state.email != account_email %}
+    <p class="notice notice-warning">The email in the built-in administrator profile differs from the email registered to this installation. Contact Licensing Support before changing the registered email.</p>
+    {% endif %}
     <p class="micro muted">Installation ID</p>
     <p><strong>{{ installation_id }}</strong></p>
     <p class="micro muted">License reference</p>
-    <p><strong>{{ state.serial or 'Trial / not activated' }}</strong></p>
+    {% if license_entitlement and license_entitlement.kind == 'trial' %}
+    <p><strong>Trial</strong></p>
+    <p class="micro muted">Trial expiry date (UTC)</p>
+    <p><strong>{{ license_entitlement.expires_at|lic_utc }}</strong></p>
+    {% elif license_entitlement and license_entitlement.kind == 'license' %}
+    <p><strong>{{ license_entitlement.serial or state.serial or 'Paid license' }}</strong></p>
+    {% else %}
+    <p><strong>Not activated</strong></p>
+    {% endif %}
   </section>
 
+  {# The subscription card is relevant to paid licenses only. #}
+  {% if license_entitlement and license_entitlement.kind == 'license' %}
   <section class="panel panel-pad">
     <h2>Subscription</h2>
-    <p class="lic-status">{{ 'Active annual license' if current and current.kind == 'license' else 'Active trial' if current and current.kind == 'trial' else 'Restricted' }}</p>
-    {% if token %}
-    <p>Expires (UTC): <strong>{{ token.expires_at|lic_utc }}</strong></p>
-    {% endif %}
-    <p class="lic-help">Paid subscriptions last 365 days. Every existing paid installation must complete online verification every 72 hours.</p>
+    <p class="lic-status">{{ 'Active license' if current and current.kind == 'license' else 'License inactive' }}</p>
+    <p class="micro muted">License expiry date (UTC)</p>
+    <p><strong>{{ license_entitlement.expires_at|lic_utc }}</strong></p>
   </section>
+  {% endif %}
 
   <section class="panel panel-pad">
     <h2>Licensed capacity</h2>
-    <p><strong>{{ counts.users }}</strong> / {{ token.max_users if token else trial_max_users }} staff users</p>
-    <progress class="lic-progress" value="{{ counts.users }}" max="{{ token.max_users if token else trial_max_users }}"></progress>
-    <p><strong>{{ counts.workspaces }}</strong> / {{ token.max_workspaces if token else trial_max_workspaces }} client workspaces</p>
-    <progress class="lic-progress" value="{{ counts.workspaces }}" max="{{ token.max_workspaces if token else trial_max_workspaces }}"></progress>
+    <p><strong>{{ counts.users }}</strong> / {{ license_entitlement.max_users if license_entitlement else trial_max_users }} staff users</p>
+    <progress class="lic-progress" value="{{ counts.users }}" max="{{ license_entitlement.max_users if license_entitlement else trial_max_users }}"></progress>
+    <p><strong>{{ counts.workspaces }}</strong> / {{ license_entitlement.max_workspaces if license_entitlement else trial_max_workspaces }} client workspaces</p>
+    <progress class="lic-progress" value="{{ counts.workspaces }}" max="{{ license_entitlement.max_workspaces if license_entitlement else trial_max_workspaces }}"></progress>
   </section>
 </div>
 
 {% if is_owner %}
-  {% if not state.email %}
+  {% if not account_email %}
   <section class="panel panel-pad">
-    <h2>Automatic seven-day trial</h2>
-    <p class="muted">The trial starts automatically when the licensing integration is installed and NDPA restarts. The email already saved in the built-in admin account is used; the login username remains unchanged. Trial capacity: 1 user and 5 client workspaces.</p>
-    <p><strong>Existing admin email:</strong> {{ account_email or 'Missing from User Settings' }}</p>
-    <p class="muted">If the licensing server was temporarily unreachable at installation, retry the same registration below. Retrying never resets the original trial start date.</p>
+    <h2>Administrator profile email required</h2>
+    <p class="muted">The licensing email is taken directly from the built-in administrator's existing Users profile. Sign in as <strong>admin</strong>; the first-login popup will ask for the email and save it to that profile. No separate licensing email field is used.</p>
+    {% if primary_admin_id %}
+    <a class="button button-outline" href="{{ url_for('staff_user_edit', user_id=primary_admin_id) }}">Open administrator profile</a>
+    {% endif %}
+  </section>
+  {% elif reason == 'not_registered' %}
+  <section class="panel panel-pad">
+    <h2>Seven-day trial registration</h2>
+    <p class="muted">The administrator email saved in Users is <strong>{{ account_email }}</strong>. Register or retry the seven-day trial. The trial clock begins only when the central licensing service successfully accepts the registration.</p>
     <form method="post" action="{{ url_for('licensing_start_trial') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button class="button button-outline" type="submit">Retry automatic registration</button>
+      <button class="button button-primary" type="submit">Register / Retry seven-day trial</button>
     </form>
   </section>
   {% endif %}
 
-  {% if state.email %}
+  {% if account_email %}
   <section class="panel panel-pad">
     <h2>Activate a license</h2>
-    <p class="muted">Enter the license key issued for <strong>{{ state.email }}</strong>. A one-time verification code will be sent to this registered email address.</p>
+    <p class="muted">Enter the license key issued for <strong>{{ account_email }}</strong>. A one-time verification code will be sent to this address.</p>
 
     <form method="post" action="{{ url_for('licensing_challenge') }}" data-license-challenge-form>
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

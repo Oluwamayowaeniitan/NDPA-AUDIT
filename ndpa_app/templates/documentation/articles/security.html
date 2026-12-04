@@ -1,0 +1,11 @@
+{# Project author: Oluwamayowa — NDPA documentation #}
+<h2 id="login">Administrator and staff sign-in</h2>
+<p>Staff authenticate using their assigned username and password. The built-in administrator account is created by the installer. Accounts can be deactivated, and session versions prevent revoked permissions from silently remaining active.</p>
+<h2 id="mfa">Two-factor authentication</h2>
+<p>Under administrator Settings, optional two-factor authentication can use an authenticator application or email one-time passcodes. Follow the setup prompts and complete verification before activation. Recovery-code procedures are available where enabled.</p>
+<h2 id="sessions">Sessions and timeouts</h2>
+<p>Administrative sessions have a 24-hour expiration configuration with activity/session checks. Sign out after use, especially on shared devices. Staff sessions are separate from client invitation sessions.</p>
+<h2 id="client">Client security</h2>
+<p>Client invitations are private and gated by email OTP verification. Link revocation invalidates access to that invitation. Keep your external portal behind HTTPS before using live evidence, client details or OTPs.</p>
+<h2 id="data">Data handling</h2>
+<p>Store encrypted environment secrets, licensing identity, the SQLite database and evidence outside the GitHub repository. Never publish SMTP passwords, private keys or database backups.</p>

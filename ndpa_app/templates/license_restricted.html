@@ -1,2 +1,24 @@
 {# Project author: Oluwamayowa #}
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>License activation required · NDPA Portal</title><link rel="stylesheet" href="{{ url_for('static',filename='app.css') }}"><link rel="stylesheet" href="{{ url_for('static',filename='license.css') }}"></head><body class="lic-locked-page"><main class="lic-locked-card"><h1>License activation required</h1><p>Your seven-day trial or licensed access is no longer available. Normal operations are restricted until an authorized license is successfully verified.</p><p><strong>Your existing questionnaire answers, client workspaces and evidence files have not been deleted.</strong></p><a class="button button-primary" href="{{url_for('admin_login')}}">Administrator sign in / Activate License</a></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>License activation required · NDPA Portal</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='license.css') }}">
+</head>
+<body class="lic-locked-page">
+  <main class="lic-locked-card">
+    <h1>License activation required</h1>
+    <p>Your NDPA installation does not currently have an active entitlement for this operation.</p>
+    <p><strong>Your existing questionnaire answers, client workspaces and evidence files have not been deleted.</strong></p>
+    {% if authenticated and session.get('admin_id') %}
+      <a class="button button-primary" href="{{ url_for('licensing_page') }}">Manage License &amp; Subscription</a>
+      <a class="button button-outline" href="{{ url_for('admin_dashboard') }}">Return to dashboard</a>
+    {% else %}
+      <a class="button button-primary" href="{{ url_for('admin_login') }}">Administrator sign in</a>
+    {% endif %}
+  </main>
+</body>
+</html>
