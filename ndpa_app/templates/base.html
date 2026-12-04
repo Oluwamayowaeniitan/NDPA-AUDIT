@@ -12,7 +12,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='modules.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='account_menu.css') }}">
   <link rel="stylesheet" href="{{ url_for('branding_theme_css') }}?v={{ branding_theme_version }}">
-  <link rel="icon" type="image/png" href="{{ branding_logo_url }}">
+  {% if request.path == '/' %}<link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}">{% endif %}
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='tros-logo.png') if request.path == '/' else branding_logo_url }}">
   {% if license_dashboard_prompt %}
   <link rel="stylesheet" href="{{ url_for('static', filename='license_onboarding.css') }}">
   {% endif %}
@@ -32,8 +33,13 @@
       {% set logo_target = none %}
     {% endif %}
     {% if logo_target %}<a class="brand" href="{{ logo_target }}">{% else %}<div class="brand">{% endif %}
+      {% if request.path == '/' %}
+      <img class="brand-logo" src="{{ url_for('static', filename='tros-logo.png') }}" alt="Tros Technologies logo">
+      <span><strong>Tros Technologies</strong><small>NDPA Audit Management Portal</small></span>
+      {% else %}
       <img class="brand-logo" src="{{ branding_logo_url }}" alt="{{ branding_company_name }} logo">
       <span><strong>{{ branding_company_name }}</strong><small>Technical Audit · Compliance Audit Returns</small></span>
+      {% endif %}
     {% if logo_target %}</a>{% else %}</div>{% endif %}
 
     {% if verify_page and token is defined %}
@@ -173,7 +179,7 @@
 {% endif %}
 <main class="site-wrap">{% block content %}{% endblock %}</main>
 <button type="button" class="back-to-top" id="backToTop" title="Back to top" aria-label="Back to top">↑ Top</button>
-<footer class="footer"><span>{{ branding_company_name }} · NDPA Audit Management Portal</span><span>Private client assessment portal · Do not upload credentials or secret keys.</span>
+<footer class="footer"><span>{{ 'Tros Technologies' if request.path == '/' else branding_company_name }} · NDPA Audit Management Portal</span><span>Private client assessment portal · Do not upload credentials or secret keys.</span>
 </footer>
 <script src="{{ url_for('static',filename='common.js') }}" defer></script>
 <script src="{{ url_for('static',filename='lagos-times.js') }}" defer></script>
