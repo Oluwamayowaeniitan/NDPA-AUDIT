@@ -223,6 +223,10 @@ def create_app(test_config=None):
     from .licensing import register_licensing
     register_licensing(app)
 
+    # Expired trials and subscriptions: activation-only screen, no dashboard.
+    from .license_lockdown import register_license_lockdown
+    register_license_lockdown(app)
+
     # Additive administrator-only user deletion; does not change existing routes.
     from .user_deletion import register_user_deletion
     register_user_deletion(app)

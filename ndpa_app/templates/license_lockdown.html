@@ -1,0 +1,99 @@
+{# Project author: Oluwamayowa. Intentionally does NOT extend base.html. #}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Licence activation required · NDPA Audit</title>
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="stylesheet" href="{{ url_for('static',filename='license_lockdown.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static',filename='license.css') }}">
+</head>
+<body class="ndpa-blocked-body">
+  <main class="ndpa-blocked-main">
+    <div class="ndpa-lock-symbol" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+    </div>
+    <p class="ndpa-lock-eyebrow">NDPA ACCOUNT LICENSING</p>
+    {% if reason == 'trial_expired' %}
+      <h1>Your seven-day trial has expired</h1>
+      <p class="ndpa-lock-lead">Your trial period has ended. Enter a valid licence key issued by the software provider to restore access.</p>
+    {% elif reason == 'license_expired' %}
+      <h1>Your licence has expired</h1>
+      <p class="ndpa-lock-lead">Your subscription has ended. Enter your renewed licence key and complete email verification to restore access.</p>
+    {% elif reason == 'quota_exceeded' %}
+      <h1>Your licensed capacity has been exceeded</h1>
+      <p class="ndpa-lock-lead">Your data remains safe. A licence with sufficient capacity must be activated to restore access.</p>
+    {% elif reason == 'verification_failed' %}
+      <h1>Licence verification is required</h1>
+      <p class="ndpa-lock-lead">Your subscription could not be verified. Enter an authorised licence key to regain access.</p>
+    {% else %}
+      <h1>Licence activation is required</h1>
+      <p class="ndpa-lock-lead">Operational access is temporarily restricted until a valid licence is verified.</p>
+    {% endif %}
+    <div class="ndpa-lock-divider"></div>
+    {% with alerts=get_flashed_messages(with_categories=true) %}
+      {% if alerts %}
+        <div aria-live="polite">
+          {% for category, message in alerts %}
+            <p class="ndpa-lock-alert {{ 'ndpa-lock-alert-error' if category in ('error','warning') else '' }}" role="status">{{ message }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% if is_owner %}
+      {% if account_email %}
+        <section class="ndpa-key-section" aria-labelledby="ndpa-key-title">
+          <h2 id="ndpa-key-title">Activate your licence</h2>
+          <p>A verification code will be sent to <strong>{{ account_email }}</strong>.</p>
+          <form action="{{ url_for('licensing_challenge') }}" method="post" data-license-challenge-form>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label for="ndpa-lock-key">Licence key</label>
+            <input id="ndpa-lock-key" name="license_key" required autocomplete="off" spellcheck="false" inputmode="text" maxlength="110" placeholder="NDPA-XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX">
+            <p class="lic-feedback ndpa-lock-feedback" data-license-challenge-feedback role="status" aria-live="polite" hidden></p>
+            <button class="ndpa-lock-submit" type="submit" data-license-challenge-submit>Verify licence key</button>
+          </form>
+          <button type="button" class="ndpa-lock-otp-toggle" data-license-open-otp hidden>Enter verification code</button>
+        </section>
+      {% else %}
+        <p class="ndpa-lock-alert">The administrator's registered licensing email is unavailable. Contact the software provider to restore your account.</p>
+      {% endif %}
+    {% else %}
+      <p class="ndpa-lock-alert">Only an authorised administrator can activate a licence. Contact your organisation's administrator.</p>
+    {% endif %}
+    <p class="ndpa-lock-footnote">Your existing workspaces, questionnaire answers and supporting documents are retained. Operational access will resume only after successful licence verification.</p>
+  </main>
+
+  {% if is_owner and account_email %}
+    <dialog class="lic-modal lic-otp-modal ndpa-lock-dialog" id="license-otp-dialog" aria-labelledby="ndpa-otp-heading" data-auto-open="{{ 'true' if otp_pending else 'false' }}">
+      <div class="lic-modal-header">
+        <h2 id="ndpa-otp-heading">Email verification</h2>
+        <button class="ndpa-otp-close" type="button" aria-label="Close verification" data-license-close-otp>×</button>
+      </div>
+      <p data-license-otp-message>A six-digit verification code has been sent to your registered email.</p>
+      <form method="post" action="{{ url_for('licensing_activate') }}" data-license-activate-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="license-otp-input">Six-digit verification code</label>
+        <input id="license-otp-input" name="otp" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required>
+        <p class="lic-feedback" role="status" aria-live="polite" data-license-otp-feedback hidden></p>
+        <button class="ndpa-lock-submit" type="submit" data-license-activate-submit>Verify and activate</button>
+        <button class="ndpa-lock-cancel" type="button" data-license-close-otp>Cancel</button>
+      </form>
+    </dialog>
+    <noscript>
+      {% if otp_pending %}
+        <section class="ndpa-lock-noscript">
+          <h2>Enter verification code</h2>
+          <form action="{{ url_for('licensing_activate') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label>Six-digit code <input name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+            <button type="submit">Activate licence</button>
+          </form>
+        </section>
+      {% endif %}
+    </noscript>
+    <script defer src="{{ url_for('static',filename='license_support.js') }}"></script>
+  {% endif %}
+</body>
+</html>
