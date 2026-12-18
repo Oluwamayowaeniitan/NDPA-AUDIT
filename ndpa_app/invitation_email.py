@@ -7,13 +7,11 @@ from the email package sent upon questionnaire submission.
 """
 import re
 from datetime import date
-from email.message import EmailMessage
-from email.utils import formatdate
 
 from flask import abort, current_app, flash, redirect, render_template, request, url_for
 
 from .db import get_db, setting, utcnow
-from .mailer import smtp_send
+from .mailer import client_message, smtp_send
 from .branding import company_name
 from .security import admin_required, csrf_check, encrypt, new_link_token, token_hash
 from .views import public_link, single_line
@@ -45,33 +43,19 @@ def send_invitation(task):
     if not base or not base.startswith(('http://', 'https://')):
         raise ValueError('Set Public base URL under Admin > Settings before emailing clients.')
 
-    sender = setting('smtp_sender').strip()
-    if not sender:
-        raise ValueError('Set the SMTP sender email under Admin > Settings.')
-
     link = public_link(task)
-    msg = EmailMessage()
-    msg['From'] = sender  # smtp_send applies the NDPA Technical Audit display name
-    msg['To'] = task['client_email']
-    msg['Subject'] = company_name() + ' | NDPA questionnaire - ' + task['organization'][:75]
-    msg['Date'] = formatdate(localtime=False)
-
-    reply_to = setting('reply_to_email').strip()
-    if reply_to:
-        msg['Reply-To'] = reply_to
-
-    msg.set_content(
+    name = company_name()
+    msg = client_message(
+        task['client_email'], 'NDPA questionnaire',
         f"Hello {task['client_name']},\n\n"
-        f"{company_name()} has invited you to complete the NDPA Technical Audit "
-        f"Questionnaire for {task['organization']}.\n\n"
+        f"{name} has invited you to complete the NDPA Technical Audit Questionnaire.\n\n"
         f"Expected submission date: {task['due_date']}\n"
         f"Your private questionnaire link: {link}\n\n"
         "Please read the instructions before completing your questionnaire. "
         "You can save your answers and return later using the same link. "
         "You may also attach supporting evidence to your responses.\n\n"
-        "Please keep your private link confidential. If you have questions, "
-        "reply to this email.\n\n"
-        f"Regards,\n{company_name()} Team\n"
+        "Please keep your private link confidential. If you have questions, reply to this email.",
+        company=name,
     )
     smtp_send(msg)
 

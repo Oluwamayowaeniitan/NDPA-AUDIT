@@ -21,7 +21,7 @@ from flask import (abort, current_app, flash, jsonify, redirect, render_template
 from .db import get_db, setting, set_settings, utcnow
 from .security import (admin_required, csrf_check, decrypt, encrypt,
                        get_task_for_token, new_link_token, token_hash)
-from .mailer import smtp_send
+from .mailer import client_message, smtp_send
 from .branding import company_name
 from . import views
 from .car_exports import car_document_bytes, car_pdf_bytes
@@ -236,22 +236,29 @@ def _send_invitation(t, newly_assigned):
     from .views import public_link
     link = public_link(t)
     title = ', '.join(MODULE_NAMES[k] for k in newly_assigned)
-    msg = _message(company_name() + ' | NDPA questionnaire assignment - ' + t['organization'][:70],
-                   t['client_email'],
-                   f"Hello {t['client_name']},\n\n{company_name()} has assigned the following questionnaire(s) to you:\n{title}\n\n"
-                   f"Access your existing secure client workspace: {link}\n\n"
-                   'The portal requires email OTP verification. You can save responses and return later.')
+    name = company_name()
+    msg = client_message(
+        t['client_email'], 'NDPA questionnaire assignment',
+        f"Hello {t['client_name']},\n\n"
+        f"{name} has assigned the following questionnaire(s) to you:\n{title}\n\n"
+        f"Access your existing secure client workspace: {link}\n\n"
+        'The portal requires email OTP verification. You can save responses and return later.',
+        company=name,
+    )
     smtp_send(msg)
 
 
 def _send_car_correction(t, reason, deadline):
     from .views import public_link
-    msg=_message('CAR questionnaire reopened for corrections - '+t['organization'][:70],
-                 t['client_email'],
-                 f"Hello {t['client_name']},\n\nYour NDPC Compliance Audit Returns questionnaire has been reopened.\n"
-                 f"Corrections requested: {reason}\n\nNew expected submission date: {deadline}\n"
-                 f"Return to your secure client workspace: {public_link(t)}\n"
-                 'Your Technical Audit, if assigned, remains unchanged.')
+    name = company_name()
+    msg = client_message(
+        t['client_email'], 'CAR questionnaire reopened for corrections',
+        f"Hello {t['client_name']},\n\n{name} has reopened your NDPC Compliance Audit Returns questionnaire.\n"
+        f"Corrections requested: {reason}\n\nNew expected submission date: {deadline}\n"
+        f"Return to your secure client workspace: {public_link(t)}\n"
+        'Your Technical Audit, if assigned, remains unchanged.',
+        company=name,
+    )
     smtp_send(msg)
 
 
@@ -366,9 +373,14 @@ def send_modular_reminders():
             if not base or not base.startswith(('https://','http://')):
                 raise RuntimeError('Configure the public base URL for reminders.')
             link=base+'/c/'+quote(decrypt(e['encrypted_token']),safe='')
-            msg=_message(f'Reminder: {MODULE_NAMES[e["module"]]}',e['client_email'],
-                         f'Hello {e["client_name"]},\n\nPlease complete your outstanding {MODULE_NAMES[e["module"]]} questionnaire.\n'
-                         f'Expected submission: {e["due_date"]}.\n\nSecure workspace link: {link}')
+            name = company_name()
+            msg = client_message(
+                e['client_email'], f'Reminder: {MODULE_NAMES[e["module"]]}',
+                f'Hello {e["client_name"]},\n\n{name} is reminding you to complete your outstanding '
+                f'{MODULE_NAMES[e["module"]]} questionnaire.\n'
+                f'Expected submission: {e["due_date"]}.\n\nSecure workspace link: {link}',
+                company=name,
+            )
             smtp_send(msg)
             db.execute('UPDATE module_reminder_log SET status=? WHERE task_id=? AND module=? AND day=?',
                        ('sent',e['task_id'],e['module'],now.date().isoformat()))

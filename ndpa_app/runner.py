@@ -42,7 +42,6 @@ def run_reminder_worker(stop_requested=None):
     import threading
     from . import create_app
     from .licensing import _verification
-    from .mailer import send_daily_reminders
 
     stop = stop_requested or threading.Event()
     if stop_requested is None:
@@ -60,6 +59,9 @@ def run_reminder_worker(stop_requested=None):
             LOG.error('Another NDPA reminder worker already holds %s', lock_path)
             return 2
         app = create_app()
+        # The app factory registers the shared workspace reminder sender.
+        # An earlier import would keep the legacy Technical-only function.
+        from .mailer import send_daily_reminders
         LOG.info('Reminders worker active; scheduling every minute (Lagos time handled by application)')
         last_reason = None
         while not stop.is_set():

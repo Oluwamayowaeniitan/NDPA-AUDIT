@@ -10,7 +10,6 @@ import hmac
 import secrets
 import shutil
 from datetime import datetime, timedelta, timezone
-from email.message import EmailMessage
 from pathlib import Path
 
 from flask import (
@@ -19,7 +18,7 @@ from flask import (
 )
 
 from .db import get_db, setting, utcnow
-from .mailer import smtp_send
+from .mailer import client_message, smtp_send
 from .branding import company_name
 from .security import (
     admin_required, csrf_check, encrypt, new_link_token, token_hash,
@@ -416,27 +415,13 @@ def register_client_security(app):
                     url_for('client_auth_email', token=token)
                 )
 
-            msg = EmailMessage()
-            msg['From'] = sender
-            msg['To'] = task['client_email']
-            msg['Subject'] = (
-                'Your NDPA Technical Audit verification code'
-            )
-
-            reply_to = (
-                setting('reply_to_email').strip()
-            )
-            if reply_to:
-                msg['Reply-To'] = reply_to
-
-            msg.set_content(
-                f'Your NDPA Technical Audit Portal verification '
-                f'code is: {code}\n\n'
-                'The code expires in 10 minutes and can be '
-                'used only once.\n'
-                'If you did not request this code, you can '
-                'ignore this email.\n\n'
-                f'Regards,\n{company_name()} Team\n'
+            name = company_name()
+            msg = client_message(
+                task['client_email'], 'Your NDPA verification code',
+                f'Your verification code for the {name} audit portal is: {code}\n\n'
+                'The code expires in 10 minutes and can be used only once.\n'
+                'If you did not request this code, you can ignore this email.',
+                company=name,
             )
 
             try:

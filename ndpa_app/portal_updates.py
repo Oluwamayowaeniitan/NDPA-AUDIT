@@ -8,7 +8,6 @@ import re
 import secrets
 import zipfile
 from pathlib import Path
-from email.message import EmailMessage
 from datetime import date, datetime, timezone
 from xml.sax.saxutils import escape
 from zoneinfo import ZoneInfo
@@ -20,7 +19,7 @@ from flask import (
 
 from .db import get_db, setting, utcnow
 from .security import admin_required, csrf_check
-from .mailer import smtp_send
+from .mailer import client_message, smtp_send
 from .branding import company_name
 from .views import archive_payloads, public_link
 
@@ -312,39 +311,19 @@ def archive_location(task_id, archive_key):
 
 
 def notify_reopened(task, reason, due_date):
-    sender = setting('smtp_sender').strip()
-
-    if not sender:
-        raise RuntimeError(
-            'SMTP sender not configured in Admin Settings.'
-        )
-
-    msg = EmailMessage()
-    msg['From'] = sender
-    msg['To'] = task['client_email']
-    msg['Subject'] = (
-        'NDPA assessment reopened - ' +
-        task['organization'][:90]
-    )
-
-    reply_to = setting('reply_to_email').strip()
-    if reply_to:
-        msg['Reply-To'] = reply_to
-
-    msg.set_content(
+    name = company_name()
+    msg = client_message(
+        task['client_email'], 'NDPA assessment reopened',
         f"Hello {task['client_name']},\n\n"
-        "Your NDPA Technical Audit Questionnaire has been reopened "
+        f"{name} has reopened your NDPA Technical Audit Questionnaire "
         "so you can make corrections or add supporting evidence.\n\n"
         f"Requested corrections / additions:\n{reason}\n\n"
         f"New expected submission date: {due_date}\n"
-        f"Use your original private questionnaire link: "
-        f"{public_link(task)}\n\n"
+        f"Use your original private questionnaire link: {public_link(task)}\n\n"
         "Your saved responses and supporting files remain available. "
-        "Review and submit the questionnaire again after making "
-        "the changes.\n\n"
-        f"Regards,\n{company_name()} Team\n"
+        "Review and submit the questionnaire again after making the changes.",
+        company=name,
     )
-
     smtp_send(msg)
 
 
