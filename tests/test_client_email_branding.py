@@ -106,7 +106,17 @@ class ClientEmailBrandingTests(unittest.TestCase):
         self.rename(self.name)
 
     def capture(self, msg):
-        self.sent.append(BytesParser(policy=policy.default).parsebytes(msg.as_bytes(policy=policy.SMTP)))
+        wire = msg.as_bytes(policy=policy.SMTP)
+        parsed = BytesParser(policy=policy.default).parsebytes(wire)
+        self.assertEqual(len(parsed.get_all("Subject", [])), 1)
+        subject = str(parsed["Subject"])
+        # CPython gh-124452: some parsers retain one continuation space
+        # when the entire value is folded onto the line after "Subject:".
+        headers = b"\r\n" + wire.partition(b"\r\n\r\n")[0]
+        if b"\r\nSubject:\r\n " in headers:
+            subject = subject.removeprefix(" ")
+        self.assertEqual(subject, str(msg["Subject"]))
+        self.sent.append((parsed, subject))
 
     def rename(self, name):
         response = self.admin.post("/admin/branding", data=dict(action="save_company_name",
@@ -115,12 +125,13 @@ class ClientEmailBrandingTests(unittest.TestCase):
         with self.app.app_context():
             self.assertEqual(branding.company_name(), name)
 
-    def branded(self, message, name):
+    def branded(self, captured, name):
+        message, subject = captured
         self.assertEqual(message["From"].addresses[0].display_name, name)
         self.assertEqual(message["From"].addresses[0].addr_spec, "audit@example.test")
         self.assertEqual(message["To"].addresses[0].addr_spec, "ada@example.test")
         self.assertEqual(message["Reply-To"].addresses[0].addr_spec, "help@example.test")
-        self.assertTrue(str(message["Subject"]).startswith(name + " | "))
+        self.assertTrue(subject.startswith(name + " | "))
         body = message.get_content().replace("\r\n","\n")
         self.assertIn(name, body.split("Regards,")[0])
         self.assertTrue(body.rstrip().endswith("Regards,\n"+name+" Team"))
@@ -231,7 +242,8 @@ class ClientEmailBrandingTests(unittest.TestCase):
             self.assertEqual(branding.company_name(),self.name)
             mailer.send_reminder(self.task,"https://audit.example.test/c/test-link")
         self.branded(self.sent[0],self.name)
-        self.assertNotIn("Bcc",self.sent[0])
+        message, _ = self.sent[0]
+        self.assertNotIn("Bcc", message)
 
 if __name__=="__main__":
     unittest.main()
