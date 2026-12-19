@@ -16,6 +16,8 @@ import secrets
 from flask import abort, current_app, flash, redirect, render_template, request, session, url_for
 
 from .db import get_db, setting, utcnow
+from .branding import company_name
+from . import mailer
 from .security import admin_required, csrf_check, decrypt
 from . import modular, ui_refinements
 
@@ -64,7 +66,7 @@ def send_workspace_reminders():
     # Technical Audit may be submitted while CAR is still open (or vice versa).
     candidates = db.execute('''
         SELECT w.task_id, w.module, w.assigned_at, w.last_reopened_at,
-               w.due_date, t.organization, t.client_name, t.client_email,
+               w.due_date, t.client_name, t.client_email,
                t.encrypted_token, t.due_date AS workspace_due_date
         FROM workspace_modules AS w
         JOIN tasks AS t ON t.id = w.task_id
@@ -136,21 +138,22 @@ def send_workspace_reminders():
                 for row in due_modules
             )
             due_date = first['workspace_due_date'] or first['due_date']
-            message = modular._message(
-                'Reminder: Outstanding audit questionnaire(s) - '
-                + first['organization'][:70],
+            # Branding belongs to the sender, independently of the client's
+            # organisation. Read it for each message, including older workspaces.
+            name = company_name()
+            pending = 'questionnaire' if len(due_modules) == 1 else 'questionnaires'
+            message = mailer.client_message(
                 first['client_email'],
+                'Reminder: Your NDPA audit',
                 f"Hello {first['client_name']},\n\n"
-                'This is your daily reminder that your client workspace has '
-                'an outstanding data protection questionnaire.\n\n'
-                'Questionnaire(s) awaiting your submission:\n'
-                f'{descriptions}\n\n'
+                f"{name} has requested your responses to the following "
+                f"{pending}:\n{descriptions}\n\n"
                 f'Expected submission date: {due_date}\n\n'
                 f'Access your secure workspace: {link}\n\n'
                 'You can resume your saved progress from the same link. '
-                'Questionnaires already submitted do not need to be completed again.'
+                'Questionnaires already submitted do not need to be completed again.',
+                company=name,
             )
-            from . import mailer
             mailer.smtp_send(message)
             db.execute('''
                 UPDATE reminder_log
@@ -342,9 +345,7 @@ def register_workspace_tweaks(app):
         flash('New CAR section created. Add questions to it below.', 'success')
         return redirect(url_for('admin_car_questions', new_part=key) + '#create-car-question')
 
-    # Replace the module-by-module sender used by manage.py send-reminders.
-    # The existing systemd service and timer stay unchanged.
-    from . import mailer
+    # Share this sender between the scheduled worker and the management command.
     mailer.send_daily_reminders = send_workspace_reminders
     modular.send_modular_reminders = send_workspace_reminders
 

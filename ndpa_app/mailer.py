@@ -21,6 +21,27 @@ class MailNotConfigured(RuntimeError):
     pass
 
 
+class _ClientMessage(EmailMessage):
+    """The sender and text already share the same saved company identity."""
+
+
+def client_message(recipient, subject, body, *, company):
+    """Use one validated Appearance name for every part of this client email."""
+    sender = setting('smtp_sender').strip()
+    if not sender:
+        raise MailNotConfigured('Set the SMTP sender email under Admin > Settings.')
+    msg = _ClientMessage()
+    msg['From'] = formataddr((company, sender))
+    msg['To'] = recipient
+    msg['Subject'] = f'{company} | {subject}'
+    msg['Date'] = formatdate(localtime=False)
+    reply_to = setting('reply_to_email').strip()
+    if reply_to:
+        msg['Reply-To'] = reply_to
+    msg.set_content(f'{body.rstrip()}\n\nRegards,\n{company} Team\n')
+    return msg
+
+
 def smtp_send(message):
     from .branding import company_name
     host = setting('smtp_host').strip()
@@ -51,12 +72,12 @@ def smtp_send(message):
             smtp.ehlo()
         if username:
             smtp.login(username, password)
-        sender_address = setting('smtp_sender').strip()
-        if sender_address and message.get('From'):
-            message.replace_header(
-                'From',
-                formataddr((company_name(), sender_address))
-            )
+        # Keep a client email consistent even if Appearance changes during
+        # the SMTP handshake. Other portal mail still gets its display name.
+        if not isinstance(message, _ClientMessage):
+            sender_address = setting('smtp_sender').strip()
+            if sender_address and message.get('From'):
+                message.replace_header('From', formataddr((company_name(), sender_address)))
         smtp.send_message(message)
 
 
@@ -140,35 +161,20 @@ def send_test_email():
 
 
 def send_reminder(task, link):
-    # Branding is required in the reminder body, not only in smtp_send().
+    """Compatibility path for callers that send a single Technical reminder."""
     from .branding import company_name
-    sender = setting('smtp_sender').strip()
-    if not sender:
-        raise MailNotConfigured('SMTP sender is required for reminders.')
-
-    msg = EmailMessage()
-    msg['From'] = sender
-    msg['To'] = task['client_email']
-    reply_to = setting('reply_to_email').strip()
-    if reply_to:
-        msg['Reply-To'] = reply_to
-    msg['Date'] = formatdate(localtime=False)
-    msg['Subject'] = (
-        'Reminder: NDPA Technical Audit Questionnaire — ' +
-        task['organization'][:85]
+    name = company_name()
+    msg = client_message(
+        task['client_email'], 'Reminder: NDPA Technical Audit Questionnaire',
+        f"Hello {task['client_name']},\n\n"
+        f"{name} invites you to complete your NDPA Technical Audit Questionnaire.\n\n"
+        f"Expected submission date: {task['due_date'] or 'Not specified'}\n"
+        f"Questionnaire link: {link}\n\n"
+        "Your saved answers remain available through this private link. "
+        "If you have already submitted, no further action is required. "
+        "For questions, reply to this email.",
+        company=name,
     )
-    msg.set_content(f'''Hello {task['client_name']},
-
-This is a daily reminder to complete your NDPA Technical Audit Questionnaire for {task['organization']}.
-
-Expected submission date: {task['due_date'] or 'Not specified'}
-Questionnaire link: {link}
-
-Your saved answers remain available through this private link. If you have already submitted, no further action is required. For questions, reply to this email.
-
-Regards,
-{company_name()} Team
-''')
     smtp_send(msg)
 
 

@@ -135,7 +135,7 @@ def _write_state(value):
     _atomic_json(_base_dir()/'state.json',value)
 
 
-DEFAULT_LICENSE_SERVER_URL = 'https://license.trostechnologies.com.ng'
+DEFAULT_LICENSE_SERVER_URL = 'https://license.trostechnologies.com'
 
 
 def _server_url():
